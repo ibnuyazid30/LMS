@@ -1,0 +1,40 @@
+{% extends 'layout.twig' %}
+{% set editing = item.id is defined %}
+{% set errors = errors|default({}) %}
+{% block title %}{{ editing ? 'Ubah' : 'Tambah' }} materi · {{ app_name }}{% endblock %}
+{% block content %}
+<p><a href="/kelas/{{ course.id }}">‹ {{ course.name }}</a></p>
+<h1>{{ editing ? 'Ubah materi' : 'Tambah materi' }}</h1>
+{% if section %}<p class="muted">Topik: {{ section.title }}</p>{% endif %}
+<form method="post" enctype="multipart/form-data" class="card stack" style="max-width:640px"
+      action="{{ editing ? '/kelas/' ~ course.id ~ '/materi/' ~ item.id ~ '/ubah' : '/kelas/' ~ course.id ~ '/topik/' ~ section.id ~ '/materi/baru' }}">
+  <input type="hidden" name="_csrf" value="{{ csrf }}">
+  <label>Judul
+    <input name="title" value="{{ item.title|default('') }}" required maxlength="200">
+    {% if errors.title is defined %}<span class="field-error">{{ errors.title }}</span>{% endif %}
+  </label>
+  <label>Deskripsi <span class="muted small">(opsional)</span>
+    <textarea name="description">{{ item.description|default('') }}</textarea>
+  </label>
+  {% if not editing %}
+  <fieldset class="stack">
+    <legend>Jenis materi</legend>
+    <label class="check"><input type="radio" name="kind" value="document" {{ item.kind == 'document' ? 'checked' }}> Dokumen (PDF, PPT/PPTX, DOC/DOCX, ODT, ODP)</label>
+    <label class="check"><input type="radio" name="kind" value="html" {{ item.kind == 'html' ? 'checked' }}> Konten HTML (file .html atau .zip berisi index.html)</label>
+  </fieldset>
+  {% endif %}
+  <label>{{ editing ? 'Ganti file (kosongkan jika tidak diganti)' : 'File' }} <span class="muted small">(maksimal {{ maxLabel }})</span>
+    <input type="file" name="file" {{ editing ? '' : 'required' }}
+           accept="{{ editing and item.kind == 'html' ? '.html,.htm,.zip' : (editing ? '.pdf,.doc,.docx,.ppt,.pptx,.odt,.odp' : '.pdf,.doc,.docx,.ppt,.pptx,.odt,.odp,.html,.htm,.zip') }}">
+    {% if errors.file is defined %}<span class="field-error">{{ errors.file }}</span>{% endif %}
+  </label>
+  <label class="check"><input type="checkbox" name="visible" value="1" {{ item.visible|default(true) ? 'checked' }}> Tampilkan ke siswa</label>
+  <button class="btn btn-primary" type="submit">{{ editing ? 'Simpan' : 'Unggah' }}</button>
+</form>
+{% if editing %}
+<form method="post" action="/kelas/{{ course.id }}/materi/{{ item.id }}/hapus" class="card" data-confirm="Hapus materi {{ item.title }}?">
+  <input type="hidden" name="_csrf" value="{{ csrf }}">
+  <button class="btn btn-danger" type="submit">Hapus materi</button>
+</form>
+{% endif %}
+{% endblock %}

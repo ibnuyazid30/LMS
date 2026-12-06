@@ -1,0 +1,13 @@
+<ul class="items" {% if canManage %}data-sortable data-group="items" data-handle=".item-handle" data-parent="{{ s.id }}" data-url="/kelas/{{ course.id }}/item/urutan"{% endif %}>
+{% for it in items[s.id] ?? [] %}
+  <li class="item" data-id="{{ it.id }}">
+    {% if canManage %}<span class="drag-handle item-handle" title="Geser untuk mengurutkan">⋮⋮</span>{% endif %}
+    {% if it.kind == 'material' %}
+      <span class="item-kind" aria-hidden="true">{{ it.material_kind == 'html' ? 'HTML' : (it.original_name ? it.original_name|split('.')|last|upper : 'FILE') }}</span>
+      <a href="/kelas/{{ course.id }}/materi/{{ it.material_id }}">{{ it.title }}</a>
+    {% endif %}
+    {% if not it.visible %}<span class="badge badge-off">Tersembunyi</span>{% endif %}
+  </li>
+{% endfor %}
+</ul>
+{% if canManage %}<p><a class="btn btn-sm" href="/kelas/{{ course.id }}/topik/{{ s.id }}/materi/baru">+ Tambah materi</a></p>{% endif %}

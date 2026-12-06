@@ -6,9 +6,12 @@ use App\Http\Controllers\Admin\CourseController as AdminCourseController;
 use App\Http\Controllers\Admin\ImportController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\ContentController;
 use App\Http\Controllers\CourseController;
+use App\Http\Controllers\CourseItemController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HealthController;
+use App\Http\Controllers\MaterialController;
 use App\Http\Controllers\SectionController;
 use App\Http\Middleware\AuthMiddleware;
 use App\Http\Middleware\RoleMiddleware;
@@ -19,6 +22,8 @@ return static function (App $app): void {
     $app->get('/health', HealthController::class);
     $app->get('/login', [AuthController::class, 'showLogin']);
     $app->post('/login', [AuthController::class, 'login']);
+    // Konten HTML ber-sandbox: tanpa session, hak akses lewat token bertanda tangan.
+    $app->get('/konten/{exp:[0-9]+}/{sig:[A-Za-z0-9_-]{32}}/{dir:[0-9a-f]{32}}/{path:.+}', ContentController::class);
 
     // Semua route di bawah wajib login.
     $app->group('', function (Group $g) {
@@ -39,6 +44,15 @@ return static function (App $app): void {
             $k->post('/topik/urutan', [SectionController::class, 'reorder']);
             $k->post('/topik/{sid:[0-9]+}', [SectionController::class, 'update']);
             $k->post('/topik/{sid:[0-9]+}/hapus', [SectionController::class, 'delete']);
+            $k->get('/topik/{sid:[0-9]+}/materi/baru', [MaterialController::class, 'create']);
+            $k->post('/topik/{sid:[0-9]+}/materi/baru', [MaterialController::class, 'store']);
+            $k->get('/materi/{mid:[0-9]+}', [MaterialController::class, 'show']);
+            $k->get('/materi/{mid:[0-9]+}/ubah', [MaterialController::class, 'edit']);
+            $k->post('/materi/{mid:[0-9]+}/ubah', [MaterialController::class, 'update']);
+            $k->post('/materi/{mid:[0-9]+}/hapus', [MaterialController::class, 'delete']);
+            $k->get('/materi/{mid:[0-9]+}/unduh', [MaterialController::class, 'download']);
+            $k->get('/materi/{mid:[0-9]+}/pdf', [MaterialController::class, 'pdf']);
+            $k->post('/item/urutan', [CourseItemController::class, 'reorder']);
         });
 
         // Area admin

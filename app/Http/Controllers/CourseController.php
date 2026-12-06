@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Domain\Course\CohortRepository;
+use App\Domain\Course\CourseItemRepository;
 use App\Domain\Course\CourseRepository;
 use App\Domain\Course\EnrolmentService;
 use App\Domain\Course\SectionRepository;
@@ -27,6 +28,7 @@ final class CourseController extends Controller
         private UserRepository $users,
         private SessionStore $session,
         private Audit $audit,
+        private CourseItemRepository $items,
     ) {
     }
 
@@ -39,6 +41,7 @@ final class CourseController extends Controller
             'role' => $role,
             'canManage' => $canManage,
             'sections' => $this->sections->forCourse((int) $course['id'], $canManage),
+            'items' => $this->items->bySection((int) $course['id'], $canManage),
         ]);
     }
 

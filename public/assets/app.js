@@ -34,11 +34,11 @@
     root.querySelectorAll('[data-sortable]').forEach(function (list) {
       if (list._sortable) { return; }
       list._sortable = window.Sortable.create(list, {
-        handle: '.drag-handle', animation: 150, group: list.getAttribute('data-group') || undefined,
-        onEnd: function () {
-          var lists = list.getAttribute('data-group')
-            ? document.querySelectorAll('[data-sortable][data-group="' + list.getAttribute('data-group') + '"]')
-            : [list];
+        handle: list.getAttribute('data-handle') || '.drag-handle', animation: 150,
+        group: list.getAttribute('data-group') || undefined,
+        onEnd: function (evt) {
+          // Simpan daftar asal dan tujuan (item bisa pindah antar-topik).
+          var lists = evt.from === evt.to ? [evt.to] : [evt.from, evt.to];
           lists.forEach(function (l) {
             var ids = Array.prototype.map.call(l.querySelectorAll(':scope > [data-id]'), function (li) { return li.getAttribute('data-id'); });
             var body = new URLSearchParams();

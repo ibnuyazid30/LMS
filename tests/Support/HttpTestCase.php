@@ -7,7 +7,10 @@ use App\Http\Session\ArraySession;
 use App\Http\Session\SessionStore;
 use App\Infra\Config;
 use App\Infra\Db;
+use App\Infra\Storage\Storage;
+use App\Infra\Storage\StorageFactory;
 use App\Kernel;
+use Slim\Psr7\UploadedFile;
 use Psr\Http\Message\ResponseInterface;
 use Slim\App;
 use Slim\Psr7\Factory\ServerRequestFactory;
@@ -22,6 +25,8 @@ abstract class HttpTestCase extends DbTestCase
     protected App $app;
     protected ArraySession $session;
     protected \Redis $redis;
+    protected Storage $storage;
+    protected string $storageRoot;
 
     protected function setUp(): void
     {
@@ -32,11 +37,30 @@ abstract class HttpTestCase extends DbTestCase
         $this->redis->connect((string) $config->get('REDIS_HOST', '127.0.0.1'), $config->int('REDIS_PORT', 6379));
         $this->redis->select($config->int('REDIS_DB_TEST', 15));
         $this->redis->flushDB();
+        $this->storageRoot = sys_get_temp_dir() . '/lms-test-storage-' . bin2hex(random_bytes(4));
+        $this->storage = StorageFactory::create(Config::fromArray([
+            'STORAGE_DRIVER' => 'local', 'STORAGE_PATH' => $this->storageRoot, 'STORAGE_SERVE' => 'xaccel',
+        ]));
         $this->app = Kernel::create($config, [
             Db::class => $this->db,
             SessionStore::class => $this->session,
             \Redis::class => $this->redis,
+            Storage::class => $this->storage,
         ]);
+    }
+
+    protected function tearDown(): void
+    {
+        exec('rm -rf ' . escapeshellarg($this->storageRoot));
+        parent::tearDown();
+    }
+
+    /** File unggahan untuk request multipart (file sumber disalin agar aman dipindah). */
+    protected function uploaded(string $path, string $clientName, int $error = UPLOAD_ERR_OK): UploadedFile
+    {
+        $copy = tempnam(sys_get_temp_dir(), 'upl');
+        copy($path, $copy);
+        return new UploadedFile($copy, $clientName, null, filesize($copy) ?: 0, $error);
     }
 
     /**
