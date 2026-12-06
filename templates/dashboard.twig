@@ -1,0 +1,6 @@
+{% extends 'layout.twig' %}
+{% block content %}
+<h1>Halo, {{ user.name }}</h1>
+<p class="muted">{{ role_label(user.role) }}</p>
+{% block dashboard %}{% endblock %}
+{% endblock %}
