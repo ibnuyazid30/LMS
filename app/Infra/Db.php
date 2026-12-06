@@ -77,8 +77,8 @@ final class Db
 
     public function value(string $sql, array $params = []): mixed
     {
-        $v = $this->run($sql, $params)->fetchColumn();
-        return $v === false ? null : $v;
+        $row = $this->run($sql, $params)->fetch(PDO::FETCH_NUM);
+        return $row === false ? null : $row[0];
     }
 
     /** Menjalankan perintah, mengembalikan jumlah baris terdampak. */

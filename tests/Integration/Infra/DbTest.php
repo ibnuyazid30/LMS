@@ -31,6 +31,12 @@ final class DbTest extends DbTestCase
         self::assertSame(0, (int) $this->db->value("SELECT count(*) FROM settings_test_kv WHERE k = 'b'"));
     }
 
+    public function test_value_preserves_boolean_false(): void
+    {
+        self::assertFalse($this->db->value('SELECT false'));
+        self::assertNull($this->db->value('SELECT 1 WHERE false'));
+    }
+
     public function test_tx_returns_callback_value(): void
     {
         self::assertSame(42, $this->db->tx(fn () => 42));

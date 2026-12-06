@@ -1,0 +1,40 @@
+{% extends 'layout.twig' %}
+{% block title %}Pengguna · {{ app_name }}{% endblock %}
+{% block content %}
+<div class="spread">
+  <h1>Pengguna</h1>
+  <div class="row">
+    <a class="btn" href="/admin/impor">Impor CSV</a>
+    <a class="btn btn-primary" href="/admin/pengguna/baru">+ Tambah</a>
+  </div>
+</div>
+<form method="get" class="row card">
+  <input name="q" value="{{ filter.q }}" placeholder="Cari nama, username, email" style="flex:1;min-width:200px">
+  <select name="role" style="width:auto">
+    <option value="">Semua peran</option>
+    {% for r in ['admin','teacher','student'] %}
+      <option value="{{ r }}" {{ filter.role == r ? 'selected' }}>{{ role_label(r) }}</option>
+    {% endfor %}
+  </select>
+  <button class="btn" type="submit">Cari</button>
+</form>
+<div class="table-wrap card">
+<table>
+  <thead><tr><th>Nama</th><th>Username</th><th>Peran</th><th>Status</th><th>Login terakhir</th></tr></thead>
+  <tbody>
+  {% for u in result.items %}
+    <tr>
+      <td><a href="/admin/pengguna/{{ u.id }}">{{ u.name }}</a>{% if u.email %}<div class="muted small">{{ u.email }}</div>{% endif %}</td>
+      <td>{{ u.username }}</td>
+      <td>{{ role_label(u.role) }}</td>
+      <td>{% if u.is_active %}<span class="badge">Aktif</span>{% else %}<span class="badge badge-off">Nonaktif</span>{% endif %}</td>
+      <td class="small">{{ u.last_login_at|tgl }}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="5" class="muted">Tidak ada pengguna.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% include 'partials/pagination.twig' with {query: filter} %}
+{% endblock %}
