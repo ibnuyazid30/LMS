@@ -8,7 +8,10 @@ final class TextFormatter
 {
     public static function looksLikeHtml(string $text): bool
     {
-        return (bool) preg_match('#<(?:[a-z][a-z0-9]*|/[a-z][a-z0-9]*|!--)[^>]*>#i', $text);
+        // Hanya tag HTML yang dikenal: "<baris>" atau "a <b dan c>" dari teks polos bukan HTML.
+        return (bool) preg_match('#<(?:/?(?:p|br|div|span|b|i|u|s|em|strong|sub|sup|img|a|table|thead|tbody|tfoot|tr|td|th|caption'
+            . '|ul|ol|li|dl|dt|dd|h[1-6]|pre|code|blockquote|hr|font|small|big|strike|center|tt|kbd|var|cite|q|abbr|del|ins|map|area)'
+            . '(?:\s[^>]*)?/?|!--)>#i', $text);
     }
 
     /**
