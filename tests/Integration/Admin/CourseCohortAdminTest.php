@@ -44,6 +44,24 @@ final class CourseCohortAdminTest extends HttpTestCase
         self::assertStringContainsString('HAPUS', $audit['data']);
     }
 
+    public function test_delete_course_removes_question_files(): void
+    {
+        $id = $this->db->insert('courses', ['code' => 'SOAL', 'name' => 'Ada soal']);
+        $c = $this->app->getContainer();
+        $top = $c->get(\App\Domain\Question\CategoryRepository::class)->ensureDefault($id);
+        $q = \App\Domain\Question\QuestionTypes::get('description')->defaults();
+        $q['name'] = 'Info';
+        $q['questiontext'] = '<p>x</p>';
+        $q['files'] = [['area' => 'questiontext', 'name' => 'a.txt', 'content' => 'halo']];
+        $c->get(\App\Domain\Question\QuestionService::class)->create($top, $q, (int) $this->createUser('teacher')['id']);
+        $key = $this->db->value('SELECT storage_key FROM files');
+
+        $this->post("/admin/kelas/$id/hapus");
+
+        self::assertSame(0, (int) $this->db->value('SELECT count(*) FROM files'));
+        self::assertFalse($this->storage->exists($key));
+    }
+
     public function test_course_list_searchable(): void
     {
         $this->db->insert('courses', ['code' => 'BIO-1', 'name' => 'Biologi']);

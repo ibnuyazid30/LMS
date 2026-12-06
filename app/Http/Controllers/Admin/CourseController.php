@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Domain\Course\CourseRepository;
 use App\Domain\Material\MaterialService;
+use App\Domain\Question\QuestionService;
 use App\Http\Controllers\Controller;
 use App\Http\Session\SessionStore;
 use App\Http\View;
@@ -20,6 +21,7 @@ final class CourseController extends Controller
         private SessionStore $session,
         private Audit $audit,
         private MaterialService $materials,
+        private QuestionService $questions,
     ) {
     }
 
@@ -83,6 +85,7 @@ final class CourseController extends Controller
         $item = $this->courses->find((int) $args['id']);
         $this->notFoundUnless($item, $request);
         $this->materials->deleteForCourse((int) $item['id']);
+        $this->questions->deleteForCourse((int) $item['id']);
         $this->courses->delete((int) $item['id']);
         $this->audit->log((int) $this->user($request)['id'], 'course.delete', 'course', (int) $item['id'], [
             'code' => $item['code'], 'name' => $item['name'],
