@@ -10,7 +10,7 @@ LMS ringan untuk sekolah: kelas, materi, dan kuis yang kompatibel dengan Moodle 
 | Fase | Isi | Status |
 |---|---|---|
 | 1 | Auth, peran, pengguna, rombel, kelas, enrol, impor CSV, seeder | ✅ selesai |
-| 2 | Materi (HTML/ZIP, PPT, DOC, PDF) | ⏳ |
+| 2 | Materi (HTML/ZIP, PPT, DOC, PDF) | ✅ selesai |
 | 3 | Bank soal + impor/ekspor Moodle XML | ⏳ |
 | 4 | Kuis, attempt, autosave, penilaian, gradebook | ⏳ |
 | 5 | Optimasi + load test 1.700 pengguna | ⏳ |
@@ -22,6 +22,12 @@ LMS ringan untuk sekolah: kelas, materi, dan kuis yang kompatibel dengan Moodle 
 - **Rombel** = rombongan belajar (mis. "XI IPA 2").
 - **Kelas** = mata pelajaran per rombel (mis. "Matematika XI IPA 2"), setara *course* di Moodle. Kelas berisi topik/pertemuan, dan topik berisi materi serta kuis.
 - Menghubungkan rombel ke kelas meng-enrol semua anggota rombel secara otomatis. Siswa yang ditambahkan ke rombel kemudian ikut ter-enrol, dan yang dikeluarkan ikut dilepas.
+
+### Materi
+
+- **Dokumen** (PDF, DOC/DOCX, PPT/PPTX, ODT, ODP): isi file diperiksa (bukan hanya ekstensinya), disimpan dengan nama acak di luar web root, dan diunduh dengan nama aslinya setelah hak akses dicek (Nginx `X-Accel-Redirect`). PDF langsung dipratinjau dengan PDF.js. Dokumen kantor dikonversi ke PDF oleh worker memakai LibreOffice headless. Jika LibreOffice tidak ada, konversi gagal, atau melebihi `OFFICE_TIMEOUT`, halaman menampilkan "Pratinjau tidak tersedia" dan unduhan tetap berjalan.
+- **Konten HTML** (satu file `.html` atau `.zip` berisi `index.html`, boleh di dalam satu folder induk): ZIP diperiksa dulu (path traversal, symlink, ekstensi server, ZIP bomb, maksimal 2.000 file atau 200 MB) lalu diekstrak. Konten ditampilkan di iframe `sandbox` tanpa `allow-same-origin` dari path `/konten/...` yang membawa token bertanda tangan (berlaku 6 jam) dan header `Content-Security-Policy: sandbox`, sehingga skrip di dalamnya tidak bisa membaca cookie atau halaman LMS.
+- Materi bisa disembunyikan dari siswa dan digeser antar-topik (drag & drop).
 
 ## Instalasi lokal (Docker)
 
@@ -52,7 +58,7 @@ cp .env.example .env               # sesuaikan DB_* dan REDIS_*
 createdb lms && createdb lms_test
 php bin/console migrate
 php bin/console seed
-php -S localhost:8000 -t public    # server pengembangan
+STORAGE_SERVE=php php -S localhost:8000 -t public public/index.php   # server pengembangan (tanpa Nginx)
 php bin/console worker             # di terminal lain
 ```
 
@@ -84,8 +90,14 @@ php bin/console worker             # di terminal lain
 | `LOGIN_MAX_PER_USERNAME` | `5` | Gagal login per username per 5 menit sebelum diblokir sementara |
 | `LOGIN_MAX_PER_IP` | `300` | Gagal login per IP per 5 menit. Sengaja tinggi karena seluruh siswa sering berbagi satu IP publik (NAT Wi-Fi sekolah) |
 | `ARGON_MEMORY_KIB`, `ARGON_TIME` | `19456`, `2` | Parameter hash password argon2id |
-| `STORAGE_PATH` | `storage/app` | Lokasi file unggahan (di luar web root) |
-| `UPLOAD_MAX_MB` | `50` | Batas ukuran unggahan |
+| `STORAGE_DRIVER` | `local` | `local` (disk) atau `s3` (S3-compatible: MinIO, Wasabi, AWS). Jika app berjalan di lebih dari satu server, `local` harus berupa volume bersama |
+| `STORAGE_PATH` | `storage/app` | Lokasi file unggahan untuk driver `local` (di luar web root) |
+| `STORAGE_SERVE` | `xaccel` | `xaccel` = file dialirkan Nginx setelah cek hak akses (produksi). `php` = dialirkan PHP (hanya untuk `php -S`) |
+| `UPLOAD_MAX_MB` | `50` | Batas ukuran unggahan materi. `upload_max_filesize`/`post_max_size` PHP dan `client_max_body_size` Nginx harus lebih besar |
+| `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_KEY`, `S3_SECRET`, `S3_PATH_STYLE` | –, `us-east-1`, `lms`, –, –, `true` | Untuk driver `s3`. Unduhan diarahkan ke URL presigned 10 menit; konten HTML tetap dialirkan PHP agar header sandbox terpasang |
+| `OFFICE_CONVERT` | `auto` | `auto` = konversi DOC/PPT ke PDF jika LibreOffice ada, `off` = tanpa konversi (hanya unduhan) |
+| `SOFFICE_BINARY` | `soffice` | Nama atau path biner LibreOffice |
+| `OFFICE_TIMEOUT` | `180` | Batas detik per konversi. Proses yang melewati batas dibunuh dan tidak dicoba ulang |
 
 ## Impor pengguna (CSV)
 
@@ -133,9 +145,9 @@ Panduan lengkap beserta tuning PHP-FPM, Nginx, PostgreSQL, dan Redis untuk 1.700
 
 1. `APP_ENV=production`, `APP_DEBUG=false`, `SESSION_SECURE_COOKIE=true`, dan `APP_KEY` acak.
 2. `composer install --no-dev --classmap-authoritative`
-3. Nginx dengan HTTPS, gzip, dan cache aset panjang (lihat `deploy/nginx/`). Lokasi `/_files/` harus `internal`.
+3. Nginx dengan HTTPS, gzip, dan cache aset panjang (lihat `deploy/nginx/`). Lokasi `/_files/` dan `/_konten/` harus `internal`, dan `/_konten/` wajib membawa header `Content-Security-Policy: sandbox ...`.
 4. PHP-FPM + OPcache (`deploy/php/`). Aplikasi menyambung ke PgBouncer (`deploy/pgbouncer/`).
-5. `bin/console worker` dijalankan oleh systemd/supervisor (selalu restart).
+5. `bin/console worker` dijalankan oleh systemd/supervisor (selalu restart). Worker juga menjalankan konversi LibreOffice (satu konversi per proses worker, sekitar 200–300 MB RAM saat berjalan).
 6. `bin/console migrate` setiap kali deploy.
 
 ## Struktur folder
@@ -143,9 +155,9 @@ Panduan lengkap beserta tuning PHP-FPM, Nginx, PostgreSQL, dan Redis untuk 1.700
 ```
 app/          kode PHP (namespace App\)
   Console/    perintah CLI
-  Domain/     logika bisnis per modul (User, Course, Job, ...)
+  Domain/     logika bisnis per modul (User, Course, Material, Job, ...)
   Http/       controller, middleware, session, view
-  Infra/      Db, Redis, Queue, RateLimiter, Audit, Config
+  Infra/      Db, Redis, Queue, RateLimiter, Audit, Config, Storage
   Jobs/       handler job background
   Worker/     worker antrean
 bin/console   entrypoint CLI

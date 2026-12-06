@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+use App\Domain\Material\DocumentConverter;
+use App\Domain\Material\LibreOfficeConverter;
 use App\Http\ErrorHandler;
 use App\Http\Session\NativeSession;
 use App\Http\Session\SessionStore;
@@ -31,6 +33,10 @@ return static fn (Config $config): array => [
         require $config->path('config/jobs.php'),
     )),
     Storage::class => factory(static fn () => StorageFactory::create($config)),
+    DocumentConverter::class => factory(static fn () => new LibreOfficeConverter(
+        (string) $config->get('SOFFICE_BINARY', 'soffice'),
+        $config->int('OFFICE_TIMEOUT', 180),
+    )),
     ResponseFactoryInterface::class => factory(static fn () => new ResponseFactory()),
     ErrorHandler::class => factory(static fn (ContainerInterface $c) => new ErrorHandler(
         $c->get(ResponseFactoryInterface::class),
