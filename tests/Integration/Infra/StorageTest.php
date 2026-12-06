@@ -95,6 +95,15 @@ final class StorageTest extends TestCase
         self::assertSame('1', $r->getHeaderLine('X-Extra'));
     }
 
+    public function test_xaccel_path_is_percent_encoded_per_segment(): void
+    {
+        // Nginx men-decode X-Accel-Redirect: "100%.txt" mentah akan rusak menjadi "100.txt".
+        $s = $this->storage('xaccel');
+        $s->put('html/abc/Paket Materi/100% ü.txt', 'x');
+        $r = $s->serve(new Response(), 'html/abc/Paket Materi/100% ü.txt', 'text/plain', null, '/_konten/');
+        self::assertSame('/_konten/html/abc/Paket%20Materi/100%25%20%C3%BC.txt', $r->getHeaderLine('X-Accel-Redirect'));
+    }
+
     public function test_serve_php_mode_streams_body(): void
     {
         $s = $this->storage('php');
@@ -103,6 +112,7 @@ final class StorageTest extends TestCase
         self::assertSame('isi file', (string) $r->getBody());
         self::assertFalse($r->hasHeader('X-Accel-Redirect'));
         self::assertSame('8', $r->getHeaderLine('Content-Length'));
+        self::assertSame($this->root . '/files/y.txt', $r->getBody()->getMetadata('uri'), 'body dialirkan dari file, bukan disalin ke memori');
     }
 
     public function test_s3_driver_builds_without_network(): void

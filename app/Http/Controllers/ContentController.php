@@ -61,8 +61,8 @@ final class ContentController extends Controller
         ];
         if ($this->storage->driver() === 's3') {
             // Redirect presigned akan memutus path relatif & header sandbox: proksikan lewat PHP.
-            $response->getBody()->write($this->storage->read($key));
-            $response = $response->withHeader('Content-Type', $mime)->withHeader('X-Content-Type-Options', 'nosniff');
+            $response = $this->storage->stream($response, $key)
+                ->withHeader('Content-Type', $mime)->withHeader('X-Content-Type-Options', 'nosniff');
             foreach ($headers as $k => $v) {
                 $response = $response->withHeader($k, $v);
             }

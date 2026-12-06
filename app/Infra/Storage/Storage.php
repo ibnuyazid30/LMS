@@ -128,12 +128,19 @@ final class Storage
             $response = $response->withHeader($k, $v);
         }
         if ($this->serveMode === 'xaccel') {
-            return $response->withHeader('X-Accel-Redirect', $internalPrefix . $key);
+            // Nginx men-decode URI X-Accel-Redirect, jadi setiap segmen harus di-encode.
+            $uri = implode('/', array_map('rawurlencode', explode('/', $key)));
+            return $response->withHeader('X-Accel-Redirect', $internalPrefix . $uri);
         }
-        $stream = $this->fs->readStream($key);
-        $response->getBody()->write((string) stream_get_contents($stream));
-        fclose($stream);
-        return $response->withHeader('Content-Length', (string) $response->getBody()->getSize());
+        return $this->stream($response, $key);
+    }
+
+    /** Alirkan isi file lewat PHP tanpa memuat seluruhnya ke memori. */
+    public function stream(ResponseInterface $response, string $key): ResponseInterface
+    {
+        return $response
+            ->withBody(new \Slim\Psr7\Stream($this->fs->readStream($key)))
+            ->withHeader('Content-Length', (string) $this->fs->fileSize($key));
     }
 
     public static function disposition(string $name): string
