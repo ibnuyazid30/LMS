@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App;
 
 use App\Http\ErrorHandler;
+use App\Http\Middleware\SecurityHeadersMiddleware;
 use App\Infra\Config;
 use DI\ContainerBuilder;
 use Psr\Container\ContainerInterface;
@@ -31,6 +32,8 @@ final class Kernel
         $debug = $config->bool('APP_DEBUG', false);
         $errors = $app->addErrorMiddleware($debug, !$config->isTesting(), false);
         $errors->setDefaultErrorHandler($container->get(ErrorHandler::class));
+        // Paling luar: header keamanan juga berlaku untuk halaman error.
+        $app->add(SecurityHeadersMiddleware::class);
 
         return $app;
     }
