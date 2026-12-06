@@ -222,6 +222,37 @@ final class ImportExportTest extends HttpTestCase
         self::assertSame(8, json_decode($audit['data'], true)['imported']);
     }
 
+    public function test_failure_midway_is_not_retried_so_questions_are_not_duplicated(): void
+    {
+        // Storage yang gagal menulis: soal tanpa file tetap masuk, soal bergambar memicu RuntimeException.
+        $fs = $this->createMock(\League\Flysystem\FilesystemOperator::class);
+        $fs->method('write')->willThrowException(new \RuntimeException('Disk penuh'));
+        $this->app = \App\Kernel::create(\App\Infra\Config::load(dirname(__DIR__, 3)), [
+            \App\Infra\Db::class => $this->db,
+            \Redis::class => $this->redis,
+            \App\Infra\Storage\Storage::class => new \App\Infra\Storage\Storage($fs, 'local'),
+        ]);
+        $xml = (string) file_get_contents(self::fixture('moodle4-export.xml'));
+        $img = (string) file_get_contents(self::fixture('images.xml'));
+        preg_match('#<question type="multichoice">.*?</question>#s', $img, $m);
+        $path = tempnam(sys_get_temp_dir(), 'qimp');
+        file_put_contents($path, str_replace('</quiz>', $m[0] . "\n</quiz>", $xml));
+
+        $c = $this->app->getContainer();
+        $c->get(Worker::class)->retryDelays = [0, 0];
+        $jobId = $this->queueImport($path);
+        for ($i = 0; $i < 2; $i++) {
+            $c->get(Worker::class)->runOnce(1);
+        }
+
+        $job = $c->get(JobRepository::class)->find($jobId);
+        self::assertSame('failed', $job['status']);
+        self::assertStringContainsString('Disk penuh', $job['error']);
+        self::assertStringContainsString('8 soal sudah tersimpan', $job['error']);
+        self::assertSame(8, (int) $this->db->value('SELECT count(*) FROM questions'), 'tidak diimpor ulang');
+        self::assertFileDoesNotExist($path);
+    }
+
     public function test_broken_xml_fails_job_without_saving_questions(): void
     {
         $path = $this->copyFixture('broken.xml');
