@@ -1,0 +1,73 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Console;
+
+use App\Infra\Config;
+use App\Infra\Db;
+use App\Infra\Migrator;
+use App\Kernel;
+use Psr\Container\ContainerInterface;
+
+/**
+ * Perintah CLI sederhana: bin/console <perintah> [--opsi=nilai]
+ */
+final class Console
+{
+    private ?ContainerInterface $container = null;
+
+    public function __construct(private Config $config)
+    {
+        date_default_timezone_set((string) $config->get('APP_TIMEZONE', 'Asia/Jakarta'));
+    }
+
+    /** @param list<string> $argv */
+    public function run(array $argv): int
+    {
+        $command = $argv[1] ?? 'help';
+        $opts = [];
+        foreach (array_slice($argv, 2) as $arg) {
+            if (preg_match('/^--([a-z0-9-]+)(?:=(.*))?$/', $arg, $m)) {
+                $opts[$m[1]] = $m[2] ?? true;
+            }
+        }
+        $commands = $this->commands();
+        if (!isset($commands[$command])) {
+            $this->line('Perintah tersedia:');
+            foreach ($commands as $name => [$desc]) {
+                $this->line(sprintf('  %-16s %s', $name, $desc));
+            }
+            return $command === 'help' ? 0 : 1;
+        }
+        try {
+            return (int) ($commands[$command][1])($opts);
+        } catch (\Throwable $e) {
+            fwrite(STDERR, 'Gagal: ' . $e->getMessage() . PHP_EOL);
+            return 1;
+        }
+    }
+
+    /** @return array<string,array{0:string,1:callable}> */
+    private function commands(): array
+    {
+        return [
+            'migrate' => ['Terapkan migrasi database', function (): int {
+                $applied = (new Migrator($this->get(Db::class), $this->config->path('migrations')))->run();
+                $this->line($applied ? 'Diterapkan: ' . implode(', ', $applied) : 'Database sudah terbaru.');
+                return 0;
+            }],
+        ];
+    }
+
+    /** @template T @param class-string<T> $id @return T */
+    public function get(string $id): mixed
+    {
+        $this->container ??= Kernel::container($this->config);
+        return $this->container->get($id);
+    }
+
+    public function line(string $text): void
+    {
+        fwrite(STDOUT, $text . PHP_EOL);
+    }
+}
