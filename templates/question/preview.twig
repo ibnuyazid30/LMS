@@ -1,0 +1,90 @@
+{% extends 'layout.twig' %}
+{% set base = '/kelas/' ~ course.id ~ '/bank-soal' %}
+{% set isCurrent = q.version_id == versions[0].id %}
+{% block title %}{{ q.name }} · Bank soal · {{ app_name }}{% endblock %}
+{% block content %}
+<p><a href="{{ base }}?kategori={{ q.category_id }}">‹ Bank soal: {{ category.name }}</a></p>
+<div class="spread">
+  <h1>{{ q.name }} <span class="muted small">· {{ types[q.qtype] }} · v{{ q.version }}</span></h1>
+  <div class="row">
+    <a class="btn btn-primary" href="{{ base }}/soal/{{ q.id }}/ubah">Ubah</a>
+    <form method="post" action="{{ base }}/soal/{{ q.id }}/hapus" data-confirm="Hapus soal {{ q.name }} beserta semua versinya?">
+      <input type="hidden" name="_csrf" value="{{ csrf }}">
+      <button class="btn btn-danger" type="submit">Hapus</button>
+    </form>
+  </div>
+</div>
+{% if not isCurrent %}<div class="alert alert-warning">Anda melihat versi lama (v{{ q.version }}). <a href="{{ base }}/soal/{{ q.id }}">Lihat versi terbaru</a></div>{% endif %}
+
+<div class="card q-preview">
+  <div class="q-text">{{ p.questiontext|raw }}</div>
+
+  {% if q.qtype in ['multichoice', 'shortanswer', 'numerical'] %}
+  <h2 class="h-card">Kunci jawaban</h2>
+  <ul class="q-answers">
+    {% for a in p.answers %}
+    <li class="{{ a.correct ? 'q-correct' }}">
+      <span class="q-pct">{{ a.percent }}%</span>
+      <span>{{ a.html|raw }}{% if q.qtype == 'numerical' and a.tolerance %} <span class="muted">± {{ a.tolerance }}</span>{% endif %}</span>
+      {% if a.feedback %}<div class="q-feedback">{{ a.feedback|raw }}</div>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% if q.qtype == 'multichoice' %}<p class="muted small">{{ q.data.single ? 'Satu jawaban benar' : 'Boleh memilih lebih dari satu' }}{{ q.data.shuffleanswers ? ' · urutan diacak' }}</p>{% endif %}
+  {% if q.qtype == 'shortanswer' %}<p class="muted small">Huruf besar/kecil {{ q.data.usecase ? 'harus sama' : 'tidak dibedakan' }}.</p>{% endif %}
+  {% if q.qtype == 'numerical' and q.data.units %}<p class="small">Satuan: {% for u in q.data.units %}{{ u.unit }} (×{{ u.multiplier }}){{ not loop.last ? ', ' }}{% endfor %}</p>{% endif %}
+  {% endif %}
+
+  {% if q.qtype == 'truefalse' %}
+  {% set trueCorrect = q.data.answers[0].fraction > 0 %}
+  <p class="q-correct"><strong>Kunci: {{ trueCorrect ? 'Benar' : 'Salah' }}</strong></p>
+  {% if p.answers[0].feedback %}<p class="small">Umpan balik "Benar": {{ p.answers[0].feedback|raw }}</p>{% endif %}
+  {% if p.answers[1].feedback %}<p class="small">Umpan balik "Salah": {{ p.answers[1].feedback|raw }}</p>{% endif %}
+  {% endif %}
+
+  {% if q.qtype == 'matching' %}
+  <h2 class="h-card">Pasangan</h2>
+  <table><tbody>
+    {% for pair in p.pairs %}<tr><td>{{ pair.html|raw }}</td><td class="q-correct">→ {{ pair.answer|raw }}</td></tr>{% endfor %}
+  </tbody></table>
+  {% if p.distractors %}<p class="small">Pengecoh: {{ p.distractors|join(', ')|raw }}</p>{% endif %}
+  {% endif %}
+
+  {% if q.qtype == 'essay' %}
+  <p class="muted small">Format jawaban: {{ q.data.responseformat }}{% if q.data.minwordlimit %} · min {{ q.data.minwordlimit }} kata{% endif %}{% if q.data.maxwordlimit %} · maks {{ q.data.maxwordlimit }} kata{% endif %}{% if q.data.attachments %} · lampiran: {{ q.data.attachments == -1 ? 'tak terbatas' : q.data.attachments }}{% endif %}</p>
+  {% if p.responsetemplate %}<h2 class="h-card">Template jawaban</h2><div class="q-feedback">{{ p.responsetemplate|raw }}</div>{% endif %}
+  {% if p.graderinfo %}<h2 class="h-card">Informasi untuk penilai</h2><div class="q-feedback">{{ p.graderinfo|raw }}</div>{% endif %}
+  {% endif %}
+
+  {% if q.qtype == 'cloze' %}
+  <h2 class="h-card">Isian</h2>
+  <ol class="q-subs">
+    {% for s in p.subquestions %}
+    <li><span class="muted small">{{ s.type }} · bobot {{ s.weight }}</span>
+      <ul class="q-answers">{% for a in s.answers %}
+        <li class="{{ a.correct ? 'q-correct' }}"><span class="q-pct">{{ a.percent }}%</span> {{ a.text|raw }}{% if a.tolerance %} <span class="muted">± {{ a.tolerance }}</span>{% endif %}
+          {% if a.feedback %}<div class="q-feedback">{{ a.feedback|raw }}</div>{% endif %}</li>
+      {% endfor %}</ul>
+    </li>
+    {% endfor %}
+  </ol>
+  {% endif %}
+
+  {% if q.qtype in ['multichoice', 'matching'] and (p.feedback.correct or p.feedback.partial or p.feedback.incorrect) %}
+  <details><summary class="small">Umpan balik gabungan</summary>
+    <p class="small">Benar: {{ p.feedback.correct|raw }}</p><p class="small">Sebagian: {{ p.feedback.partial|raw }}</p><p class="small">Salah: {{ p.feedback.incorrect|raw }}</p>
+  </details>
+  {% endif %}
+  {% if p.generalfeedback %}<h2 class="h-card">Umpan balik umum</h2><div class="q-feedback">{{ p.generalfeedback|raw }}</div>{% endif %}
+  {% if p.hints %}<h2 class="h-card">Petunjuk</h2><ol>{% for h in p.hints %}<li>{{ h|raw }}</li>{% endfor %}</ol>{% endif %}
+</div>
+
+<div class="card small">
+  <p>Nilai default: {{ q.defaultgrade }} · Penalti: {{ q.penalty }}{% if q.idnumber %} · ID number: {{ q.idnumber }}{% endif %}
+    {% if q.data.tags|default([]) %} · Tag: {{ q.data.tags|join(', ') }}{% endif %}</p>
+  {% if versions|length > 1 %}
+  <p>Riwayat versi:
+    {% for v in versions %}<a href="{{ base }}/soal/{{ q.id }}?versi={{ v.id }}" {{ v.id == q.version_id ? 'aria-current="true"' }}>v{{ v.version }}</a> <span class="muted">({{ v.created_at|tgl('d M Y H:i') }})</span>{{ not loop.last ? ' · ' }}{% endfor %}</p>
+  {% endif %}
+</div>
+{% endblock %}

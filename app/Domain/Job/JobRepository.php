@@ -57,4 +57,15 @@ final class JobRepository
             [$type, $limit]
         );
     }
+
+    /** @return list<array<string,mixed>> job terbaru bertipe $type milik satu kelas (payload.course_id) */
+    public function recentForCourse(string $type, int $courseId, int $limit = 10): array
+    {
+        return $this->db->all(
+            "SELECT j.id, j.status, j.progress, j.created_at, j.finished_at, j.payload->>'original_name' AS original_name, u.name AS creator
+             FROM jobs j LEFT JOIN users u ON u.id = j.created_by
+             WHERE j.type = ? AND j.payload->>'course_id' = ? ORDER BY j.id DESC LIMIT ?",
+            [$type, (string) $courseId, $limit]
+        );
+    }
 }

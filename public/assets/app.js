@@ -18,7 +18,8 @@
 
   // Konfirmasi sebelum aksi berbahaya: <form data-confirm="Yakin?">
   document.addEventListener('submit', function (e) {
-    var msg = e.target.getAttribute('data-confirm');
+    var msg = e.target.getAttribute('data-confirm') ||
+      (e.submitter && e.submitter.getAttribute('data-confirm-click'));
     if (msg && !window.confirm(msg)) { e.preventDefault(); }
   });
 

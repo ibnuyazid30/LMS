@@ -65,3 +65,25 @@ pre.debug{text-align:left;white-space:pre-wrap;font-size:12px;background:#111;co
 .pdf-viewer{padding:8px;overflow:auto}
 .pdf-viewer canvas{display:block;max-width:100%;height:auto;margin:0 auto 8px;box-shadow:var(--shadow)}
 .pdf-toolbar{display:flex;gap:8px;align-items:center;justify-content:center;margin-bottom:8px}
+/* Bank soal */
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);border:0}
+.h-card{font-size:1rem;margin:0 0 8px}
+.bank{display:grid;gap:16px;grid-template-columns:1fr}
+@media (min-width:900px){.bank{grid-template-columns:280px 1fr}}
+.tree{list-style:none;padding:0;margin:0 0 12px}
+.tree li{padding:4px 0 4px calc(var(--depth,0) * 14px);overflow-wrap:anywhere}
+.tree li.current>a{font-weight:700;color:var(--text)}
+.bulk{margin-top:12px}
+.answer-row{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:0}
+.answer-row legend{font-size:.85rem;color:var(--muted);padding:0 4px}
+.answer-grid{display:grid;gap:8px;grid-template-columns:1fr}
+@media (min-width:640px){.answer-grid{grid-template-columns:1fr 180px}}
+.q-text{font-size:1.05rem;margin-bottom:12px;overflow-wrap:anywhere}
+.q-answers{list-style:none;padding:0;margin:0 0 8px}
+.q-answers li{padding:6px 8px;border-radius:6px;margin-bottom:4px;background:#f8fafc}
+.q-correct{background:var(--ok-bg)!important;color:var(--ok)}
+.q-pct{display:inline-block;min-width:56px;font-weight:600;font-size:.85rem}
+.q-feedback{font-size:.9rem;color:var(--muted);margin-top:4px}
+.cloze-gap{display:inline-block;min-width:48px;border-bottom:2px solid var(--primary);text-align:center;font-weight:600;color:var(--primary)}
+.q-subs li{margin-bottom:8px}
+.answer-row textarea{min-height:60px}

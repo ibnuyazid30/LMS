@@ -1,0 +1,42 @@
+{% import 'question/_macros.twig' as m %}
+<div class="card stack">
+  <p class="muted small">Koma atau titik desimal sama-sama diterima. Toleransi ±: jawaban dalam rentang ini dianggap benar.</p>
+  {% if errors.answers is defined %}<span class="field-error">{{ errors.answers }}</span>{% endif %}
+  {% for i, r in f.answer %}
+  <fieldset class="answer-row">
+    <legend>Jawaban {{ i + 1 }}</legend>
+    <div class="grid grid-3">
+      <label>Jawaban <input name="answer[{{ i }}][text]" value="{{ r.text|default('') }}" inputmode="decimal"></label>
+      <label>Toleransi ± <input name="answer[{{ i }}][tolerance]" value="{{ r.tolerance|default('0') }}" inputmode="decimal"></label>
+      <label>Nilai {{ m.fraction('answer[' ~ i ~ '][fraction]', r.fraction|default('0'), fractions, true) }}</label>
+    </div>
+    <label>Umpan balik <textarea name="answer[{{ i }}][feedback]" rows="1">{{ r.feedback|default('') }}</textarea></label>
+  </fieldset>
+  {% endfor %}
+</div>
+<div class="card stack">
+  <h2 class="h-card">Satuan <span class="muted small">(opsional)</span></h2>
+  {% if errors.units is defined %}<span class="field-error">{{ errors.units }}</span>{% endif %}
+  {% for i, u in f.unit %}
+  <div class="grid grid-2">
+    <label>Satuan {{ i + 1 }} <input name="unit[{{ i }}][unit]" value="{{ u.unit|default('') }}"></label>
+    <label>Pengali <input name="unit[{{ i }}][multiplier]" value="{{ u.multiplier|default('1') }}" inputmode="decimal"></label>
+  </div>
+  {% endfor %}
+  <div class="grid grid-3">
+    <label>Penanganan satuan
+      <select name="showunits">
+        {% for v, l in {3: 'Satuan tidak ditampilkan', 0: 'Isian teks', 1: 'Pilihan ganda', 2: 'Daftar pilihan'} %}
+        <option value="{{ v }}" {{ f.showunits|default(3) == v ? 'selected' }}>{{ l }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Penilaian satuan
+      <select name="unitgradingtype">
+        {% for v, l in {0: 'Satuan tidak dinilai', 1: 'Potong dari nilai jawaban', 2: 'Potong dari nilai soal'} %}
+        <option value="{{ v }}" {{ f.unitgradingtype|default(0) == v ? 'selected' }}>{{ l }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Penalti satuan salah <input name="unitpenalty" value="{{ f.unitpenalty|default('0.1') }}" inputmode="decimal"></label>
+  </div>
+  <label class="check"><input type="checkbox" name="unitsleft" value="1" {{ f.unitsleft|default(false) ? 'checked' }}> Satuan di kiri angka (mis. Rp 500)</label>
+</div>

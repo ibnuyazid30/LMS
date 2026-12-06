@@ -1,0 +1,108 @@
+{% extends 'layout.twig' %}
+{% block title %}Bank soal · {{ course.name }} · {{ app_name }}{% endblock %}
+{% block content %}
+<p><a href="/kelas/{{ course.id }}">‹ {{ course.name }}</a></p>
+<div class="spread">
+  <h1>Bank soal</h1>
+  <div class="row">
+    <a class="btn" href="/kelas/{{ course.id }}/bank-soal/impor?kategori={{ category.id }}">Impor Moodle XML</a>
+    <a class="btn" href="/kelas/{{ course.id }}/bank-soal/ekspor?kategori={{ category.id }}&amp;sub={{ filter.sub ? 1 : 0 }}">Ekspor kategori ini</a>
+  </div>
+</div>
+
+<div class="bank">
+  <aside class="bank-side">
+    <div class="card">
+      <h2 class="h-card">Kategori</h2>
+      <ul class="tree">
+      {% for c in tree %}
+        <li style="--depth: {{ c.depth }}" class="{{ c.id == category.id ? 'current' }}">
+          <a href="/kelas/{{ course.id }}/bank-soal?kategori={{ c.id }}">{{ c.name }}</a> <span class="muted small">({{ c.count }})</span>
+        </li>
+      {% endfor %}
+      </ul>
+      <details>
+        <summary class="btn btn-sm">+ Kategori baru</summary>
+        <form method="post" action="/kelas/{{ course.id }}/bank-soal/kategori" class="stack" style="margin-top:8px">
+          <input type="hidden" name="_csrf" value="{{ csrf }}">
+          <label>Nama <input name="name" required maxlength="255"></label>
+          <label>Induk <select name="parent_id">{% include 'question/_category_options.twig' with {selected: category.id} %}</select></label>
+          <label>Keterangan <span class="muted small">(opsional)</span><textarea name="info" rows="2"></textarea></label>
+          <button class="btn btn-primary btn-sm" type="submit">Tambah</button>
+        </form>
+      </details>
+    </div>
+    <div class="card">
+      <h2 class="h-card">Kategori terpilih</h2>
+      <form method="post" action="/kelas/{{ course.id }}/bank-soal/kategori/{{ category.id }}" class="stack">
+        <input type="hidden" name="_csrf" value="{{ csrf }}">
+        <label>Nama <input name="name" value="{{ category.name }}" required maxlength="255"></label>
+        {% if category.parent_id %}
+        <label>Induk <select name="parent_id">{% include 'question/_category_options.twig' with {selected: category.parent_id, exclude: category.id} %}</select></label>
+        {% endif %}
+        <label>Keterangan <textarea name="info" rows="2">{{ category.info|striptags }}</textarea></label>
+        <button class="btn btn-sm" type="submit">Simpan kategori</button>
+      </form>
+      {% if category.parent_id %}
+      <form method="post" action="/kelas/{{ course.id }}/bank-soal/kategori/{{ category.id }}/hapus"
+            data-confirm="Hapus kategori {{ category.name }}? Soal dan subkategorinya dipindah ke kategori induk." style="margin-top:8px">
+        <input type="hidden" name="_csrf" value="{{ csrf }}">
+        <button class="btn btn-danger btn-sm" type="submit">Hapus kategori</button>
+      </form>
+      {% endif %}
+    </div>
+  </aside>
+
+  <section class="bank-main">
+    <form method="get" action="/kelas/{{ course.id }}/bank-soal" class="card row">
+      <input type="hidden" name="kategori" value="{{ category.id }}">
+      <input name="q" value="{{ filter.q }}" placeholder="Cari nama atau teks soal" style="flex:1;min-width:180px">
+      <label class="check"><input type="checkbox" name="sub" value="1" {{ filter.sub ? 'checked' }}> Termasuk subkategori</label>
+      <button class="btn" type="submit">Tampilkan</button>
+    </form>
+
+    <form method="get" action="/kelas/{{ course.id }}/bank-soal/soal/baru" class="card row">
+      <input type="hidden" name="kategori" value="{{ category.id }}">
+      <select name="tipe" aria-label="Tipe soal" style="flex:1;min-width:180px">
+        {% for t, label in types %}<option value="{{ t }}">{{ label }}</option>{% endfor %}
+      </select>
+      <button class="btn btn-primary" type="submit">+ Buat soal</button>
+    </form>
+
+    {% set returnUrl = '/kelas/' ~ course.id ~ '/bank-soal?' ~ query|merge({page: result.page})|url_encode %}
+    <form method="post" class="card">
+      <input type="hidden" name="_csrf" value="{{ csrf }}">
+      <input type="hidden" name="return" value="{{ returnUrl }}">
+      <h2 class="h-card">{{ category.name }} <span class="muted small">· {{ result.total }} soal</span></h2>
+      {% if result.items %}
+      <div class="table-wrap"><table>
+        <thead><tr><th><span class="sr-only">Pilih</span></th><th>Soal</th><th>Tipe</th><th>Versi</th><th>Diubah</th></tr></thead>
+        <tbody>
+        {% for q in result.items %}
+          <tr>
+            <td><input type="checkbox" name="ids[]" value="{{ q.id }}" aria-label="Pilih {{ q.name }}"></td>
+            <td><a href="/kelas/{{ course.id }}/bank-soal/soal/{{ q.id }}">{{ q.name }}</a>
+              {% if q.hidden %}<span class="badge badge-off">Tersembunyi</span>{% endif %}
+              {% if filter.sub and q.category_id != category.id %}<div class="muted small">{{ q.category_name }}</div>{% endif %}</td>
+            <td class="small">{{ types[q.qtype] }}</td>
+            <td class="small">v{{ q.version }}</td>
+            <td class="small muted">{{ q.updated_at|tgl('d M Y') }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table></div>
+      <div class="row bulk">
+        <span class="muted small">Soal terpilih:</span>
+        <select name="target" aria-label="Pindah ke kategori" style="width:auto;flex:1;min-width:160px">{% include 'question/_category_options.twig' with {selected: category.id} %}</select>
+        <button class="btn btn-sm" type="submit" formaction="/kelas/{{ course.id }}/bank-soal/soal/pindah">Pindahkan</button>
+        <button class="btn btn-danger btn-sm" type="submit" formaction="/kelas/{{ course.id }}/bank-soal/soal/hapus"
+                data-confirm-click="Hapus soal terpilih? Semua versinya ikut terhapus.">Hapus</button>
+      </div>
+      {% else %}
+      <p class="muted">Belum ada soal di kategori ini. Buat soal baru atau impor dari Moodle XML.</p>
+      {% endif %}
+    </form>
+    {% include 'partials/pagination.twig' %}
+  </section>
+</div>
+{% endblock %}

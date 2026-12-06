@@ -1,0 +1,8 @@
+{% extends 'layout.twig' %}
+{% block title %}Impor soal #{{ job.id }} · {{ app_name }}{% endblock %}
+{% block content %}
+<p><a href="/kelas/{{ course.id }}/bank-soal/impor">‹ Impor soal</a></p>
+<h1>Impor soal #{{ job.id }} <span class="muted small">{{ job.payload.original_name|default('') }}</span></h1>
+{% include 'question/_import_report.twig' %}
+<p><a class="btn" href="/kelas/{{ course.id }}/bank-soal?kategori={{ job.payload.category_id }}&amp;sub=1">Buka bank soal</a></p>
+{% endblock %}

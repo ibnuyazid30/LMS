@@ -1,0 +1,17 @@
+{% macro fraction(name, value, choices, allowNone) %}
+<select name="{{ name }}" aria-label="Nilai">
+  {% set value = value|default('0') ~ '' %}
+  {% if value not in choices %}<option value="{{ value }}" selected>{{ value }}%</option>{% endif %}
+  {% for c in choices %}<option value="{{ c }}" {{ c == value ? 'selected' }}>{{ c == '0' ? (allowNone ? 'Tidak ada (0%)' : '0%') : c ~ '%' }}</option>{% endfor %}
+</select>
+{% endmacro %}
+
+{% macro combined(f) %}
+<fieldset class="stack">
+  <legend>Umpan balik gabungan</legend>
+  <label>Untuk jawaban benar <textarea name="correctfeedback" rows="2">{{ f.correctfeedback|default('') }}</textarea></label>
+  <label>Untuk jawaban sebagian benar <textarea name="partiallycorrectfeedback" rows="2">{{ f.partiallycorrectfeedback|default('') }}</textarea></label>
+  <label>Untuk jawaban salah <textarea name="incorrectfeedback" rows="2">{{ f.incorrectfeedback|default('') }}</textarea></label>
+  <label class="check"><input type="checkbox" name="shownumcorrect" value="1" {{ f.shownumcorrect|default(false) ? 'checked' }}> Tampilkan jumlah jawaban benar</label>
+</fieldset>
+{% endmacro %}

@@ -1,0 +1,23 @@
+<div id="job-status" {% if job.status in ['queued', 'running'] %}hx-get="/kelas/{{ course.id }}/bank-soal/impor/{{ job.id }}" hx-trigger="every 2s" hx-swap="outerHTML"{% endif %}>
+  <p>Status: {% include 'admin/import/_badge.twig' with {status: job.status} %}
+    {% if job.status == 'running' %}<span class="muted">· {{ job.progress }} soal diproses</span>{% endif %}</p>
+  {% if job.status == 'failed' %}<div class="alert alert-error">{{ job.error }}</div>{% endif %}
+  {% if job.report %}
+    <div class="grid grid-3">
+      <div class="card"><div class="muted small">Soal di file</div><strong>{{ job.report.total }}</strong></div>
+      <div class="card"><div class="muted small">Diimpor</div><strong>{{ job.report.imported }}</strong></div>
+      <div class="card"><div class="muted small">Dilewati</div><strong>{{ job.report.skipped }}</strong></div>
+    </div>
+    {% if job.report.categories %}<p class="small">{{ job.report.categories }} kategori baru dibuat.</p>{% endif %}
+    {% set skipped = job.report.items|filter(i => i.status == 'skipped') %}
+    {% if skipped %}
+      <h2>Soal yang dilewati</h2>
+      <div class="table-wrap card"><table>
+        <thead><tr><th>No.</th><th>Nama</th><th>Tipe</th><th>Alasan</th></tr></thead>
+        <tbody>{% for i in skipped|slice(0, 500) %}
+          <tr><td>{{ i.no }}</td><td>{{ i.name ?: '-' }}</td><td>{{ i.qtype ?: '-' }}</td><td>{{ i.reason }}</td></tr>
+        {% endfor %}</tbody>
+      </table></div>
+    {% endif %}
+  {% endif %}
+</div>

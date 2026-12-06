@@ -11,7 +11,7 @@ LMS ringan untuk sekolah: kelas, materi, dan kuis yang kompatibel dengan Moodle 
 |---|---|---|
 | 1 | Auth, peran, pengguna, rombel, kelas, enrol, impor CSV, seeder | ✅ selesai |
 | 2 | Materi (HTML/ZIP, PPT, DOC, PDF) | ✅ selesai |
-| 3 | Bank soal + impor/ekspor Moodle XML | ⏳ |
+| 3 | Bank soal + impor/ekspor Moodle XML | ✅ selesai |
 | 4 | Kuis, attempt, autosave, penilaian, gradebook | ⏳ |
 | 5 | Optimasi + load test 1.700 pengguna | ⏳ |
 | 6 | Hardening keamanan + dokumentasi lengkap | ⏳ |
@@ -28,6 +28,17 @@ LMS ringan untuk sekolah: kelas, materi, dan kuis yang kompatibel dengan Moodle 
 - **Dokumen** (PDF, DOC/DOCX, PPT/PPTX, ODT, ODP): isi file diperiksa (bukan hanya ekstensinya), disimpan dengan nama acak di luar web root, dan diunduh dengan nama aslinya setelah hak akses dicek (Nginx `X-Accel-Redirect`). PDF langsung dipratinjau dengan PDF.js. Dokumen kantor dikonversi ke PDF oleh worker memakai LibreOffice headless. Jika LibreOffice tidak ada, konversi gagal, atau melebihi `OFFICE_TIMEOUT`, halaman menampilkan "Pratinjau tidak tersedia" dan unduhan tetap berjalan.
 - **Konten HTML** (satu file `.html` atau `.zip` berisi `index.html`, boleh di dalam satu folder induk): ZIP diperiksa dulu (path traversal, symlink, ekstensi server, ZIP bomb, maksimal 2.000 file atau 200 MB) lalu diekstrak. Konten ditampilkan di iframe `sandbox` tanpa `allow-same-origin` dari path `/konten/...` yang membawa token bertanda tangan (berlaku 6 jam) dan header `Content-Security-Policy: sandbox`, sehingga skrip di dalamnya tidak bisa membaca cookie atau halaman LMS.
 - Materi bisa disembunyikan dari siswa dan digeser antar-topik (drag & drop).
+
+### Bank soal
+
+Tombol **Bank soal** di halaman kelas (hanya guru/admin kelas itu). Setiap kelas punya satu kategori teratas ("Default untuk …") dan kategori bertingkat di bawahnya. Menghapus kategori memindahkan soal dan subkategorinya ke kategori induk.
+
+- **Tipe soal:** pilihan ganda (satu/lebih dari satu jawaban), benar/salah, isian singkat (wildcard `*`), numerik (toleransi, satuan, koma desimal), menjodohkan, esai, deskripsi, cloze (isian rumpang, sintaks Moodle `{1:SHORTANSWER:=...}`).
+- **Versi:** setiap perubahan disimpan sebagai versi baru; versi lama tetap ada dan bisa dilihat di halaman pratinjau. Kelak percobaan kuis merujuk versi yang dipakai saat itu.
+- **Keamanan teks:** semua teks HTML dibersihkan dengan HTML Purifier saat disimpan (skrip, atribut `on*`, dan URL `javascript:` dibuang). File soal (gambar) disajikan setelah cek hak akses dengan `Content-Security-Policy: sandbox`; file selain gambar raster selalu diunduh, tidak dirender.
+- **Impor Moodle XML** (`Bank soal → Impor Moodle XML`): diproses worker. File divalidasi utuh dulu; XML rusak, berisi DOCTYPE/entitas (XXE, billion laughs), atau bukan `<quiz>` ditolak tanpa ada soal yang tersimpan. Dibaca streaming soal demi soal (aman untuk file besar). Didukung: semua tag soal tipe di atas, fraction desimal/negatif, kategori (`$course$/top/...`, dibuat sebagai subkategori dari kategori tujuan; impor ulang tidak menggandakan kategori), gambar base64 + `@@PLUGINFILE@@`, petunjuk, tag, semua varian cloze. Tipe lain (calculated, random, ddwtos, …) dilewati dan dicantumkan di laporan beserta alasannya.
+- **Ekspor Moodle XML** (`Ekspor kategori ini`): kategori terpilih (opsional beserta subkategorinya), lengkap dengan gambar. File ekspor bisa diimpor kembali ke Moodle atau ke kelas lain di LMS ini dengan hasil identik.
+- Batas ukuran file impor mengikuti `UPLOAD_MAX_MB` (dan `upload_max_filesize`/`post_max_size` PHP).
 
 ## Instalasi lokal (Docker)
 
@@ -145,7 +156,7 @@ Panduan lengkap beserta tuning PHP-FPM, Nginx, PostgreSQL, dan Redis untuk 1.700
 
 1. `APP_ENV=production`, `APP_DEBUG=false`, `SESSION_SECURE_COOKIE=true`, dan `APP_KEY` acak.
 2. `composer install --no-dev --classmap-authoritative`
-3. Nginx dengan HTTPS, gzip, dan cache aset panjang (lihat `deploy/nginx/`). Lokasi `/_files/` dan `/_konten/` harus `internal`, dan `/_konten/` wajib membawa header `Content-Security-Policy: sandbox ...`.
+3. Nginx dengan HTTPS, gzip, dan cache aset panjang (lihat `deploy/nginx/`). Lokasi `/_files/` dan `/_konten/` harus `internal`. `/_konten/` wajib membawa header `Content-Security-Policy: sandbox ...`, dan `/_files/` wajib meneruskan CSP dari PHP (`add_header Content-Security-Policy $upstream_http_content_security_policy always;`) plus `X-Content-Type-Options: nosniff`, karena nginx tidak meneruskan header itu setelah `X-Accel-Redirect`.
 4. PHP-FPM + OPcache (`deploy/php/`). Aplikasi menyambung ke PgBouncer (`deploy/pgbouncer/`).
 5. `bin/console worker` dijalankan oleh systemd/supervisor (selalu restart). Worker juga menjalankan konversi LibreOffice (satu konversi per proses worker, sekitar 200–300 MB RAM saat berjalan).
 6. `bin/console migrate` setiap kali deploy.
@@ -155,7 +166,7 @@ Panduan lengkap beserta tuning PHP-FPM, Nginx, PostgreSQL, dan Redis untuk 1.700
 ```
 app/          kode PHP (namespace App\)
   Console/    perintah CLI
-  Domain/     logika bisnis per modul (User, Course, Material, Job, ...)
+  Domain/     logika bisnis per modul (User, Course, Material, Question, Job, ...)
   Http/       controller, middleware, session, view
   Infra/      Db, Redis, Queue, RateLimiter, Audit, Config, Storage
   Jobs/       handler job background

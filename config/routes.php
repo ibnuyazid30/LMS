@@ -12,6 +12,9 @@ use App\Http\Controllers\CourseItemController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\MaterialController;
+use App\Http\Controllers\QuestionBankController;
+use App\Http\Controllers\QuestionController;
+use App\Http\Controllers\QuestionImportController;
 use App\Http\Controllers\SectionController;
 use App\Http\Middleware\AuthMiddleware;
 use App\Http\Middleware\RoleMiddleware;
@@ -53,6 +56,25 @@ return static function (App $app): void {
             $k->get('/materi/{mid:[0-9]+}/unduh', [MaterialController::class, 'download']);
             $k->get('/materi/{mid:[0-9]+}/pdf', [MaterialController::class, 'pdf']);
             $k->post('/item/urutan', [CourseItemController::class, 'reorder']);
+
+            // Bank soal (guru/admin kelas)
+            $k->get('/bank-soal', [QuestionBankController::class, 'index']);
+            $k->post('/bank-soal/kategori', [QuestionBankController::class, 'categoryStore']);
+            $k->post('/bank-soal/kategori/{cid:[0-9]+}', [QuestionBankController::class, 'categoryUpdate']);
+            $k->post('/bank-soal/kategori/{cid:[0-9]+}/hapus', [QuestionBankController::class, 'categoryDelete']);
+            $k->get('/bank-soal/soal/baru', [QuestionController::class, 'create']);
+            $k->post('/bank-soal/soal/baru', [QuestionController::class, 'store']);
+            $k->post('/bank-soal/soal/pindah', [QuestionBankController::class, 'moveMany']);
+            $k->post('/bank-soal/soal/hapus', [QuestionBankController::class, 'deleteMany']);
+            $k->get('/bank-soal/soal/{qid:[0-9]+}', [QuestionController::class, 'show']);
+            $k->get('/bank-soal/soal/{qid:[0-9]+}/ubah', [QuestionController::class, 'edit']);
+            $k->post('/bank-soal/soal/{qid:[0-9]+}/ubah', [QuestionController::class, 'update']);
+            $k->post('/bank-soal/soal/{qid:[0-9]+}/hapus', [QuestionController::class, 'delete']);
+            $k->get('/bank-soal/file/{vid:[0-9]+}/{area}/{file:.+}', [QuestionBankController::class, 'file']);
+            $k->get('/bank-soal/impor', [QuestionImportController::class, 'form']);
+            $k->post('/bank-soal/impor', [QuestionImportController::class, 'upload']);
+            $k->get('/bank-soal/impor/{jid:[0-9]+}', [QuestionImportController::class, 'show']);
+            $k->get('/bank-soal/ekspor', [QuestionBankController::class, 'export']);
         });
 
         // Area admin
