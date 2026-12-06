@@ -7,3 +7,4 @@
 /.phpunit.cache/
 /.superpowers/
 /loadtest/results/*.json
+/dump.rdb
