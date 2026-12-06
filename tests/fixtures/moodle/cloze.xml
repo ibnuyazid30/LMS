@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<quiz>
+  <question type="cloze">
+    <name>
+      <text>Cloze Lengkap</text>
+    </name>
+    <questiontext format="html">
+      <text><![CDATA[<p>Ibu kota {1:SHORTANSWER:=Jakarta#Benar~*#Salah}. Pi = {2:NUMERICAL:=3.14:0.01}. Warna {1:MULTICHOICE:=merah~biru#bukan}. Pilih {1:MULTIRESPONSE:%50%a~%50%b~%-100%c}. Rumus $$\frac{1}{2}$$ dan {1:SAC:=A\}B\~C}.</p>]]></text>
+    </questiontext>
+    <generalfeedback format="html">
+      <text></text>
+    </generalfeedback>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <idnumber></idnumber>
+  </question>
+</quiz>

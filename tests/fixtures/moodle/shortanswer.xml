@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<quiz>
+  <question type="shortanswer">
+    <name>
+      <text>Isian Presiden</text>
+    </name>
+    <questiontext format="html">
+      <text><![CDATA[<p>Presiden pertama RI?</p>]]></text>
+    </questiontext>
+    <generalfeedback format="html">
+      <text></text>
+    </generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <idnumber></idnumber>
+    <usecase>1</usecase>
+    <answer fraction="100" format="moodle_auto_format">
+      <text>Soekarno</text>
+      <feedback format="html">
+        <text>Benar</text>
+      </feedback>
+    </answer>
+    <answer fraction="90" format="moodle_auto_format">
+      <text>Sukarno</text>
+      <feedback format="html">
+        <text>Ejaan lama</text>
+      </feedback>
+    </answer>
+    <answer fraction="0" format="moodle_auto_format">
+      <text>*</text>
+      <feedback format="html">
+        <text>Salah</text>
+      </feedback>
+    </answer>
+  </question>
+</quiz>

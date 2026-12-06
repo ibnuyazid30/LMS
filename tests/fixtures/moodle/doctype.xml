@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE quiz [ <!ENTITY xxe SYSTEM "file:///etc/passwd"> ]>
+<quiz>
+  <question type="description">
+    <name><text>&xxe;</text></name>
+    <questiontext format="html"><text>&xxe;</text></questiontext>
+  </question>
+</quiz>

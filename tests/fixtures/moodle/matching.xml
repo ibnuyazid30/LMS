@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<quiz>
+  <question type="matching">
+    <name>
+      <text>Jodohkan Ibu Kota</text>
+    </name>
+    <questiontext format="html">
+      <text><![CDATA[<p>Jodohkan negara dan ibu kotanya.</p>]]></text>
+    </questiontext>
+    <generalfeedback format="html">
+      <text></text>
+    </generalfeedback>
+    <defaultgrade>3.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <idnumber></idnumber>
+    <shuffleanswers>true</shuffleanswers>
+    <correctfeedback format="html">
+      <text>Semua benar.</text>
+    </correctfeedback>
+    <partiallycorrectfeedback format="html">
+      <text>Sebagian benar.</text>
+    </partiallycorrectfeedback>
+    <incorrectfeedback format="html">
+      <text>Salah.</text>
+    </incorrectfeedback>
+    <shownumcorrect/>
+    <subquestion format="html">
+      <text><![CDATA[<p>Indonesia</p>]]></text>
+      <answer>
+        <text>Jakarta</text>
+      </answer>
+    </subquestion>
+    <subquestion format="html">
+      <text><![CDATA[<p>Jepang</p>]]></text>
+      <answer>
+        <text>Tokyo</text>
+      </answer>
+    </subquestion>
+    <subquestion format="html">
+      <text></text>
+      <answer>
+        <text>Paris</text>
+      </answer>
+    </subquestion>
+  </question>
+</quiz>

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<quiz>
+  <question type="multichoice">
+    <name><text></text></name>
+    <questiontext format="html">
+      <text>&lt;p&gt;Berapa &lt;b&gt;hasil&lt;/b&gt; 2 &amp;amp; 3?&lt;/p&gt; Soal ini sangat panjang sekali sehingga namanya dipotong otomatis</text>
+    </questiontext>
+    <shuffleanswers>1</shuffleanswers>
+    <answer fraction="100">
+      <text>5</text>
+      <feedback><text>Benar</text></feedback>
+    </answer>
+    <answer fraction="0">
+      <text>6</text>
+    </answer>
+  </question>
+  <question type="truefalse">
+    <name><text>BS lama</text></name>
+    <questiontext><text>Bumi bulat.</text></questiontext>
+    <answer fraction="100"><text>True</text></answer>
+    <answer fraction="0"><text>False</text></answer>
+  </question>
+  <question type="shortanswer">
+    <name><text>  Spasi di nama  </text></name>
+    <questiontext format="moodle_auto_format"><text>Baris 1
+Baris 2</text></questiontext>
+    <answer fraction="100"><text>ok</text></answer>
+  </question>
+</quiz>

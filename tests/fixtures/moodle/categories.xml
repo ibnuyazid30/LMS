@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<quiz>
+  <question type="category">
+    <category>
+      <text>$course$/top</text>
+    </category>
+    <info format="moodle_auto_format">
+      <text>The top category</text>
+    </info>
+    <idnumber></idnumber>
+  </question>
+  <question type="category">
+    <category>
+      <text>$course$/top/Bab 1/Sub//A</text>
+    </category>
+    <info format="html">
+      <text>Info sub</text>
+    </info>
+    <idnumber>CAT-1</idnumber>
+  </question>
+  <question type="category">
+    <category>
+      <text>$system$/Umum</text>
+    </category>
+  </question>
+  <question type="category">
+    <category>
+      <text>$cat1$/top/Lama</text>
+    </category>
+  </question>
+  <question type="category">
+    <category>
+      <text>$module$/top/Kuis 1/</text>
+    </category>
+  </question>
+  <question type="category">
+    <category>
+      <text>Tanpa Prefix/Anak</text>
+    </category>
+  </question>
+</quiz>

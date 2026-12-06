@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<quiz>
+  <question type="description">
+    <name><text>Satu</text></name>
+    <questiontext format="html"><text>ok</text></questiontext>
+  </question>
+  <question type="description">
+    <name><text>Dua</text>
+    <questiontext format="html"><text>tag name tidak ditutup</text></questiontext>
+  </question>
+</quiz>
