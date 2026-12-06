@@ -9,6 +9,8 @@ use App\Infra\Config;
 use App\Infra\Db;
 use App\Infra\Queue;
 use App\Infra\RedisFactory;
+use App\Infra\Storage\Storage;
+use App\Infra\Storage\StorageFactory;
 use App\Worker\Worker;
 use Psr\Container\ContainerInterface;
 use Psr\Http\Message\ResponseFactoryInterface;
@@ -28,6 +30,7 @@ return static fn (Config $config): array => [
         $c,
         require $config->path('config/jobs.php'),
     )),
+    Storage::class => factory(static fn () => StorageFactory::create($config)),
     ResponseFactoryInterface::class => factory(static fn () => new ResponseFactory()),
     ErrorHandler::class => factory(static fn (ContainerInterface $c) => new ErrorHandler(
         $c->get(ResponseFactoryInterface::class),

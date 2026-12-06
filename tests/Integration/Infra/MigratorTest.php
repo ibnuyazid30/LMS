@@ -21,7 +21,7 @@ final class MigratorTest extends DbTestCase
             "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public'"
         ), 'table_name');
         foreach (['users', 'cohorts', 'cohort_members', 'courses', 'course_members', 'course_cohorts',
-                  'sections', 'jobs', 'audit_logs', 'settings'] as $t) {
+                  'sections', 'jobs', 'audit_logs', 'settings', 'files', 'materials', 'course_items'] as $t) {
             self::assertContains($t, $tables, "Tabel $t belum ada");
         }
     }
