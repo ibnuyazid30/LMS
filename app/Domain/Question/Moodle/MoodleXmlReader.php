@@ -138,6 +138,7 @@ final class MoodleXmlReader
             return $skip("Tipe soal '$qtype' belum didukung.");
         }
         $files = [];
+        $clozeGrade = null;
         try {
             $defaults = QuestionTypes::get($qtype)->defaults();
             [$questiontext, $qformat] = $this->text($q, 'questiontext', 'questiontext', $files, 'html');
@@ -159,6 +160,7 @@ final class MoodleXmlReader
                 }
                 $questiontext = $parsed['text'];
                 $data = ['subquestions' => $parsed['subquestions']];
+                $clozeGrade = (float) array_sum(array_column($parsed['subquestions'], 'weight'));
             }
             $data['hints'] = $this->hints($q, $files);
             $data['tags'] = $this->tags($q);
@@ -177,7 +179,8 @@ final class MoodleXmlReader
             'questiontextformat' => $qformat,
             'generalfeedback' => $generalfeedback,
             'generalfeedbackformat' => $gformat,
-            'defaultgrade' => $this->float($q, 'defaultgrade', $defaults['defaultgrade']),
+            // Nilai cloze di Moodle selalu jumlah bobot isiannya.
+            'defaultgrade' => $clozeGrade ?? $this->float($q, 'defaultgrade', $defaults['defaultgrade']),
             'penalty' => $this->float($q, 'penalty', $defaults['penalty']),
             'hidden' => $this->bool($q, 'hidden', false),
             'idnumber' => trim($this->childText($q, 'idnumber')),

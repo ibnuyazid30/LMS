@@ -111,8 +111,9 @@ final class QuestionTypesTest extends TestCase
 
     public function test_cloze(): void
     {
-        [$q, $e] = $this->make('cloze', ['questiontext' => 'Ibu kota {1:SA:=Jakarta} dan {1:NM:=2:0}']);
+        [$q, $e] = $this->make('cloze', ['questiontext' => 'Ibu kota {1:SA:=Jakarta} dan {3:NM:=2:0}', 'defaultgrade' => '10']);
         self::assertSame([], $e);
+        self::assertSame(4.0, $q['defaultgrade'], 'nilai cloze = jumlah bobot isian');
         self::assertSame('Ibu kota {#1} dan {#2}', $q['questiontext']);
         self::assertCount(2, $q['data']['subquestions']);
         [, $e] = $this->make('cloze', ['questiontext' => 'Tanpa isian']);

@@ -147,7 +147,7 @@ final class MoodleXmlReaderTest extends TestCase
         self::assertSame('bukan', $subs[2]['answers'][1]['feedback']);
         self::assertTrue($subs[4]['usecase']);
         self::assertSame('A}B~C', $subs[4]['answers'][0]['text']);
-        self::assertSame(1.0, $q['defaultgrade'], 'defaultgrade tidak ada → 1');
+        self::assertSame(6.0, $q['defaultgrade'], 'nilai cloze = jumlah bobot isian (seperti Moodle)');
     }
 
     public function test_categories(): void

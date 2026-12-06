@@ -29,6 +29,8 @@ final class ClozeType extends AbstractType
         $parsed = ClozeSyntax::parse($q['questiontext']);
         $q['questiontext'] = $parsed['text'];
         $q['data']['subquestions'] = $parsed['subquestions'];
+        // Seperti Moodle: nilai soal cloze = jumlah bobot isian.
+        $q['defaultgrade'] = (float) array_sum(array_column($parsed['subquestions'], 'weight'));
         return $q;
     }
 
