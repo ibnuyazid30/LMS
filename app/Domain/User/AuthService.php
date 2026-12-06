@@ -3,13 +3,19 @@ declare(strict_types=1);
 
 namespace App\Domain\User;
 
+use App\Infra\Config;
 use App\Infra\RateLimiter;
 
 final class AuthService
 {
-    public const MAX_PER_USERNAME = 5;
-    public const MAX_PER_IP = 30;
+    public const DEFAULT_MAX_PER_USERNAME = 5;
+    // Tinggi karena seluruh siswa sering keluar lewat SATU IP publik (NAT Wi-Fi sekolah).
+    // Perlindungan utama terhadap tebak password adalah batas per username.
+    public const DEFAULT_MAX_PER_IP = 300;
     public const WINDOW = 300;
+
+    private int $maxPerUsername;
+    private int $maxPerIp;
 
     /** @var array<string,mixed>|null */
     private ?array $user = null;
@@ -18,7 +24,10 @@ final class AuthService
         private UserRepository $users,
         private PasswordHasher $hasher,
         private RateLimiter $limiter,
+        Config $config,
     ) {
+        $this->maxPerUsername = $config->int('LOGIN_MAX_PER_USERNAME', self::DEFAULT_MAX_PER_USERNAME);
+        $this->maxPerIp = $config->int('LOGIN_MAX_PER_IP', self::DEFAULT_MAX_PER_IP);
     }
 
     public function attempt(string $username, string $password, string $ip): AuthResult
@@ -27,7 +36,7 @@ final class AuthService
         $username = UserRepository::normalizeUsername($username);
         $uKey = 'login:u:' . sha1($username);
         $ipKey = 'login:ip:' . $ip;
-        if ($this->limiter->tooMany($uKey, self::MAX_PER_USERNAME) || $this->limiter->tooMany($ipKey, self::MAX_PER_IP)) {
+        if ($this->limiter->tooMany($uKey, $this->maxPerUsername) || $this->limiter->tooMany($ipKey, $this->maxPerIp)) {
             return AuthResult::Throttled;
         }
         $row = $username === '' ? null : $this->users->findByUsername($username);

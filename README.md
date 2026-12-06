@@ -81,6 +81,8 @@ php bin/console worker             # di terminal lain
 | `SESSION_LIFETIME` | `28800` | Detik (8 jam) |
 | `SESSION_SECURE_COOKIE` | `false` | **`true` di produksi (HTTPS)** |
 | `TRUSTED_PROXIES` | – | IP/CIDR load balancer, dipisah koma, agar IP asli siswa terbaca dari `X-Forwarded-For` |
+| `LOGIN_MAX_PER_USERNAME` | `5` | Gagal login per username per 5 menit sebelum diblokir sementara |
+| `LOGIN_MAX_PER_IP` | `300` | Gagal login per IP per 5 menit. Sengaja tinggi karena seluruh siswa sering berbagi satu IP publik (NAT Wi-Fi sekolah) |
 | `ARGON_MEMORY_KIB`, `ARGON_TIME` | `19456`, `2` | Parameter hash password argon2id |
 | `STORAGE_PATH` | `storage/app` | Lokasi file unggahan (di luar web root) |
 | `UPLOAD_MAX_MB` | `50` | Batas ukuran unggahan |

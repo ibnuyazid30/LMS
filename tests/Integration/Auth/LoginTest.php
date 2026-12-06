@@ -52,11 +52,23 @@ final class LoginTest extends HttpTestCase
         self::assertNull($this->session->get('uid'));
     }
 
-    public function test_ip_is_throttled_after_30_failures_across_usernames(): void
+    public function test_school_nat_ip_is_not_locked_out_by_a_few_dozen_typos(): void
+    {
+        // Seluruh siswa biasanya keluar lewat satu IP publik (NAT Wi-Fi sekolah).
+        $this->createUser('student', ['username' => 'ani']);
+        for ($i = 0; $i < 60; $i++) {
+            $this->post('/login', ['username' => "user$i", 'password' => 'salah'], ['X-Test-Ip' => '10.9.9.9']);
+        }
+        $r = $this->post('/login', ['username' => 'ani', 'password' => 'rahasia123'], ['X-Test-Ip' => '10.9.9.9']);
+        self::assertSame(302, $r->getStatusCode());
+    }
+
+    public function test_ip_is_throttled_after_configured_ip_limit(): void
     {
         $this->createUser('student', ['username' => 'ani']);
-        for ($i = 0; $i < 30; $i++) {
-            $this->post('/login', ['username' => "user$i", 'password' => 'salah'], ['X-Test-Ip' => '10.9.9.9']);
+        $limiter = $this->app->getContainer()->get(\App\Infra\RateLimiter::class);
+        for ($i = 0; $i < \App\Domain\User\AuthService::DEFAULT_MAX_PER_IP; $i++) {
+            $limiter->hit('login:ip:10.9.9.9', 300);
         }
         $r = $this->post('/login', ['username' => 'ani', 'password' => 'rahasia123'], ['X-Test-Ip' => '10.9.9.9']);
         self::assertSame(429, $r->getStatusCode());
