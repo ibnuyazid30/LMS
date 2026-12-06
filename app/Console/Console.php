@@ -56,6 +56,13 @@ final class Console
                 $this->line($applied ? 'Diterapkan: ' . implode(', ', $applied) : 'Database sudah terbaru.');
                 return 0;
             }],
+            'seed' => ['Isi data contoh (--siswa=1700)', function (array $o): int {
+                $seeder = $this->get(\App\Seed\DemoSeeder::class);
+                $summary = $seeder->run((int) ($o['siswa'] ?? 1700), 5, fn (string $m) => $this->line($m));
+                $this->line(json_encode($summary));
+                $this->line('Akun: admin/admin12345 (wajib ganti), guru1..guru5/guru12345, siswa0001../siswa123');
+                return 0;
+            }],
             'worker' => ['Jalankan worker background (--max-jobs=1000)', function (array $o): int {
                 $this->get(\App\Worker\Worker::class)->run((int) ($o['max-jobs'] ?? 1000));
                 return 0;
