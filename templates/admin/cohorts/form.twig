@@ -1,0 +1,47 @@
+{% extends 'layout.twig' %}
+{% set editing = item.id is defined %}
+{% set errors = errors|default({}) %}
+{% block title %}Rombel · {{ app_name }}{% endblock %}
+{% block content %}
+<p><a href="/admin/rombel">‹ Daftar rombel</a></p>
+<h1>{{ editing ? item.name : 'Rombel baru' }}</h1>
+<form method="post" action="{{ editing ? '/admin/rombel/' ~ item.id : '/admin/rombel/baru' }}" class="card stack" style="max-width:560px">
+  <input type="hidden" name="_csrf" value="{{ csrf }}">
+  <label>Kode <input name="code" value="{{ item.code|default('') }}" required maxlength="40" placeholder="XI-IPA-2">
+    {% if errors.code is defined %}<span class="field-error">{{ errors.code }}</span>{% endif %}</label>
+  <label>Nama <input name="name" value="{{ item.name|default('') }}" required placeholder="XI IPA 2">
+    {% if errors.name is defined %}<span class="field-error">{{ errors.name }}</span>{% endif %}</label>
+  <label>Tahun ajaran <input name="academic_year" value="{{ item.academic_year|default('') }}" placeholder="2026/2027">
+    {% if errors.academic_year is defined %}<span class="field-error">{{ errors.academic_year }}</span>{% endif %}</label>
+  <button class="btn btn-primary" type="submit">Simpan</button>
+</form>
+{% if editing %}
+<div class="grid grid-2">
+  <form method="post" action="/admin/rombel/{{ item.id }}/anggota" class="card stack">
+    <input type="hidden" name="_csrf" value="{{ csrf }}">
+    <h2 style="margin-top:0">Tambah anggota</h2>
+    <textarea name="usernames" placeholder="Satu username per baris"></textarea>
+    <button class="btn btn-primary" type="submit">Tambahkan</button>
+  </form>
+  <div class="card">
+    <h2 style="margin-top:0">Kelas terhubung</h2>
+    {% for c in courses %}<div><a href="/kelas/{{ c.id }}">{{ c.code }} — {{ c.name }}</a></div>{% else %}<p class="muted">Belum ada.</p>{% endfor %}
+  </div>
+</div>
+<div class="table-wrap card">
+<h2 style="margin-top:0">Anggota ({{ members|length }})</h2>
+<table>
+  <thead><tr><th>Nama</th><th>Username</th><th></th></tr></thead>
+  <tbody>
+  {% for m in members %}
+    <tr><td>{{ m.name }}</td><td>{{ m.username }}</td>
+      <td><form method="post" action="/admin/rombel/{{ item.id }}/anggota/{{ m.id }}/hapus"><input type="hidden" name="_csrf" value="{{ csrf }}"><button class="btn btn-sm btn-danger" type="submit">Keluarkan</button></form></td></tr>
+  {% else %}<tr><td colspan="3" class="muted">Belum ada anggota.</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+<form method="post" action="/admin/rombel/{{ item.id }}/hapus" class="card" data-confirm="Hapus rombel ini? Siswa yang ter-enrol lewat rombel ini akan dikeluarkan dari kelas terhubung.">
+  <input type="hidden" name="_csrf" value="{{ csrf }}"><button class="btn btn-danger" type="submit">Hapus rombel</button>
+</form>
+{% endif %}
+{% endblock %}

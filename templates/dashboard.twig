@@ -1,6 +1,23 @@
 {% extends 'layout.twig' %}
 {% block content %}
 <h1>Halo, {{ user.name }}</h1>
-<p class="muted">{{ role_label(user.role) }}</p>
-{% block dashboard %}{% endblock %}
+{% if stats is defined %}
+<div class="grid grid-3">
+  <a class="card" href="/admin/pengguna?role=student"><div class="muted small">Siswa</div><strong>{{ stats.students }}</strong></a>
+  <a class="card" href="/admin/pengguna?role=teacher"><div class="muted small">Guru</div><strong>{{ stats.teachers }}</strong></a>
+  <a class="card" href="/admin/kelas"><div class="muted small">Kelas</div><strong>{{ stats.courses }}</strong></a>
+</div>
+{% endif %}
+<h2>Kelas saya</h2>
+<div class="grid grid-2">
+{% for c in courses %}
+  <a class="card course-card" href="/kelas/{{ c.id }}">
+    <h3>{{ c.name }}</h3>
+    <div class="muted small">{{ c.code }}{% if c.academic_year %} · {{ c.academic_year }}{% endif %}</div>
+    {% if c.teachers %}<div class="small">Guru: {{ c.teachers }}</div>{% endif %}
+  </a>
+{% else %}
+  <p class="muted">{{ user.role == 'admin' ? 'Anda belum terdaftar di kelas mana pun. Kelola kelas lewat menu Kelas.' : 'Anda belum terdaftar di kelas mana pun.' }}</p>
+{% endfor %}
+</div>
 {% endblock %}

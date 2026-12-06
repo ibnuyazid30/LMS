@@ -1,0 +1,24 @@
+{% extends 'layout.twig' %}
+{% block title %}Kelas · {{ app_name }}{% endblock %}
+{% block content %}
+<div class="spread"><h1>Kelas</h1><a class="btn btn-primary" href="/admin/kelas/baru">+ Kelas baru</a></div>
+<form method="get" class="row card">
+  <input name="q" value="{{ filter.q }}" placeholder="Cari kode atau nama kelas" style="flex:1">
+  <button class="btn" type="submit">Cari</button>
+</form>
+<div class="table-wrap card">
+<table>
+  <thead><tr><th>Kode</th><th>Nama</th><th>Tahun ajaran</th><th>Guru</th><th>Siswa</th><th></th></tr></thead>
+  <tbody>
+  {% for c in result.items %}
+    <tr>
+      <td>{{ c.code }}</td><td><a href="/kelas/{{ c.id }}">{{ c.name }}</a></td><td>{{ c.academic_year ?: '-' }}</td>
+      <td class="small">{{ c.teachers ?: '-' }}</td><td>{{ c.students }}</td>
+      <td class="row"><a class="btn btn-sm" href="/admin/kelas/{{ c.id }}">Ubah</a><a class="btn btn-sm" href="/kelas/{{ c.id }}/anggota">Anggota</a></td>
+    </tr>
+  {% else %}<tr><td colspan="6" class="muted">Belum ada kelas.</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+{% include 'partials/pagination.twig' with {query: filter} %}
+{% endblock %}

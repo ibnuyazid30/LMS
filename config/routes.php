@@ -1,10 +1,14 @@
 <?php
 declare(strict_types=1);
 
+use App\Http\Controllers\Admin\CohortController;
+use App\Http\Controllers\Admin\CourseController as AdminCourseController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\CourseController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HealthController;
+use App\Http\Controllers\SectionController;
 use App\Http\Middleware\AuthMiddleware;
 use App\Http\Middleware\RoleMiddleware;
 use Slim\App;
@@ -22,6 +26,20 @@ return static function (App $app): void {
         $g->post('/akun/password', [AuthController::class, 'changePassword']);
         $g->get('/', DashboardController::class);
 
+        // Kelas (otorisasi per kelas dicek di controller lewat CourseGuard)
+        $g->group('/kelas/{id:[0-9]+}', function (Group $k) {
+            $k->get('', [CourseController::class, 'show']);
+            $k->get('/anggota', [CourseController::class, 'members']);
+            $k->post('/anggota', [CourseController::class, 'enrol']);
+            $k->post('/anggota/{uid:[0-9]+}/hapus', [CourseController::class, 'unenrol']);
+            $k->post('/rombel', [CourseController::class, 'attachCohort']);
+            $k->post('/rombel/{cid:[0-9]+}/hapus', [CourseController::class, 'detachCohort']);
+            $k->post('/topik', [SectionController::class, 'store']);
+            $k->post('/topik/urutan', [SectionController::class, 'reorder']);
+            $k->post('/topik/{sid:[0-9]+}', [SectionController::class, 'update']);
+            $k->post('/topik/{sid:[0-9]+}/hapus', [SectionController::class, 'delete']);
+        });
+
         // Area admin
         $g->group('/admin', function (Group $a) {
             $a->get('/pengguna', [UserController::class, 'index']);
@@ -30,6 +48,22 @@ return static function (App $app): void {
             $a->get('/pengguna/{id:[0-9]+}', [UserController::class, 'edit']);
             $a->post('/pengguna/{id:[0-9]+}', [UserController::class, 'update']);
             $a->post('/pengguna/{id:[0-9]+}/reset-password', [UserController::class, 'resetPassword']);
+
+            $a->get('/kelas', [AdminCourseController::class, 'index']);
+            $a->get('/kelas/baru', [AdminCourseController::class, 'create']);
+            $a->post('/kelas/baru', [AdminCourseController::class, 'store']);
+            $a->get('/kelas/{id:[0-9]+}', [AdminCourseController::class, 'edit']);
+            $a->post('/kelas/{id:[0-9]+}', [AdminCourseController::class, 'update']);
+            $a->post('/kelas/{id:[0-9]+}/hapus', [AdminCourseController::class, 'delete']);
+
+            $a->get('/rombel', [CohortController::class, 'index']);
+            $a->get('/rombel/baru', [CohortController::class, 'create']);
+            $a->post('/rombel/baru', [CohortController::class, 'store']);
+            $a->get('/rombel/{id:[0-9]+}', [CohortController::class, 'edit']);
+            $a->post('/rombel/{id:[0-9]+}', [CohortController::class, 'update']);
+            $a->post('/rombel/{id:[0-9]+}/hapus', [CohortController::class, 'delete']);
+            $a->post('/rombel/{id:[0-9]+}/anggota', [CohortController::class, 'addMembers']);
+            $a->post('/rombel/{id:[0-9]+}/anggota/{uid:[0-9]+}/hapus', [CohortController::class, 'removeMember']);
         })->add(new RoleMiddleware('admin'));
     })->add(AuthMiddleware::class);
 };

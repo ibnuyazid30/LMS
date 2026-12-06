@@ -1,0 +1,58 @@
+{% extends 'layout.twig' %}
+{% block title %}{{ course.name }} · {{ app_name }}{% endblock %}
+{% block content %}
+<div class="spread">
+  <div>
+    <h1>{{ course.name }}</h1>
+    <p class="muted small">{{ course.code }}{% if course.academic_year %} · {{ course.academic_year }}{% endif %}</p>
+  </div>
+  {% if canManage %}
+  <div class="row">
+    <a class="btn" href="/kelas/{{ course.id }}/anggota">Anggota</a>
+  </div>
+  {% endif %}
+</div>
+{% if course.description %}<div class="card">{{ course.description|nl2br }}</div>{% endif %}
+
+<ul class="stack" style="list-style:none;padding:0" {% if canManage %}data-sortable data-url="/kelas/{{ course.id }}/topik/urutan"{% endif %}>
+{% for s in sections %}
+  <li class="card" data-id="{{ s.id }}">
+    <div class="spread">
+      <h2 style="margin:0">{% if canManage %}<span class="drag-handle" title="Geser untuk mengurutkan">⋮⋮</span>{% endif %}{{ s.title }}
+        {% if not s.visible %}<span class="badge badge-off">Tersembunyi</span>{% endif %}</h2>
+      {% if canManage %}
+      <details>
+        <summary class="btn btn-sm">Ubah</summary>
+        <form method="post" action="/kelas/{{ course.id }}/topik/{{ s.id }}" class="stack" style="margin-top:8px">
+          <input type="hidden" name="_csrf" value="{{ csrf }}">
+          <input name="title" value="{{ s.title }}" required maxlength="200">
+          <textarea name="summary" placeholder="Ringkasan">{{ s.summary }}</textarea>
+          <label class="check"><input type="checkbox" name="visible" value="1" {{ s.visible ? 'checked' }}> Tampilkan ke siswa</label>
+          <button class="btn btn-primary btn-sm" type="submit">Simpan</button>
+        </form>
+        <form method="post" action="/kelas/{{ course.id }}/topik/{{ s.id }}/hapus" data-confirm="Hapus topik ini beserta isinya?">
+          <input type="hidden" name="_csrf" value="{{ csrf }}">
+          <button class="btn btn-danger btn-sm" type="submit">Hapus topik</button>
+        </form>
+      </details>
+      {% endif %}
+    </div>
+    {% if s.summary %}<p>{{ s.summary|nl2br }}</p>{% endif %}
+    {% block section_items %}{% endblock %}
+  </li>
+{% else %}
+  <li class="muted">Belum ada topik.</li>
+{% endfor %}
+</ul>
+
+{% if canManage %}
+<form method="post" action="/kelas/{{ course.id }}/topik" class="card stack">
+  <input type="hidden" name="_csrf" value="{{ csrf }}">
+  <h2 style="margin-top:0">Tambah topik / pertemuan</h2>
+  <input name="title" placeholder="Mis. Pertemuan 1 — Persamaan Linear" required maxlength="200">
+  <textarea name="summary" placeholder="Ringkasan (opsional)"></textarea>
+  <button class="btn btn-primary" type="submit">Tambah topik</button>
+</form>
+{% endif %}
+{% endblock %}
+{% block scripts %}{% if canManage %}<script src="/assets/vendor/Sortable.min.js?v={{ asset_version }}" defer></script>{% endif %}{% endblock %}

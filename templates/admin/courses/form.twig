@@ -1,0 +1,31 @@
+{% extends 'layout.twig' %}
+{% set editing = item.id is defined %}
+{% set errors = errors|default({}) %}
+{% block title %}{{ editing ? 'Ubah' : 'Buat' }} kelas · {{ app_name }}{% endblock %}
+{% block content %}
+<p><a href="/admin/kelas">‹ Daftar kelas</a></p>
+<h1>{{ editing ? 'Ubah kelas' : 'Kelas baru' }}</h1>
+<form method="post" action="{{ editing ? '/admin/kelas/' ~ item.id : '/admin/kelas/baru' }}" class="card stack" style="max-width:560px">
+  <input type="hidden" name="_csrf" value="{{ csrf }}">
+  <label>Kode kelas <span class="muted small">(mis. MTK-XI-IPA-2)</span>
+    <input name="code" value="{{ item.code|default('') }}" required maxlength="40">
+    {% if errors.code is defined %}<span class="field-error">{{ errors.code }}</span>{% endif %}
+  </label>
+  <label>Nama <span class="muted small">(mis. Matematika XI IPA 2)</span>
+    <input name="name" value="{{ item.name|default('') }}" required>
+    {% if errors.name is defined %}<span class="field-error">{{ errors.name }}</span>{% endif %}
+  </label>
+  <label>Tahun ajaran
+    <input name="academic_year" value="{{ item.academic_year|default('') }}" placeholder="2026/2027">
+    {% if errors.academic_year is defined %}<span class="field-error">{{ errors.academic_year }}</span>{% endif %}
+  </label>
+  <label>Deskripsi <textarea name="description">{{ item.description|default('') }}</textarea></label>
+  <button class="btn btn-primary" type="submit">Simpan</button>
+</form>
+{% if editing %}
+<form method="post" action="/admin/kelas/{{ item.id }}/hapus" class="card" data-confirm="Hapus kelas {{ item.name }}? Semua topik, materi, kuis, dan nilai di kelas ini akan terhapus permanen.">
+  <input type="hidden" name="_csrf" value="{{ csrf }}">
+  <button class="btn btn-danger" type="submit">Hapus kelas</button>
+</form>
+{% endif %}
+{% endblock %}

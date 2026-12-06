@@ -1,0 +1,16 @@
+{% extends 'layout.twig' %}
+{% block title %}Rombel · {{ app_name }}{% endblock %}
+{% block content %}
+<div class="spread"><h1>Rombel</h1><a class="btn btn-primary" href="/admin/rombel/baru">+ Rombel baru</a></div>
+<p class="muted">Rombongan belajar, mis. "XI IPA 2". Hubungkan rombel ke kelas mapel agar semua anggotanya ter-enrol otomatis.</p>
+<div class="table-wrap card">
+<table>
+  <thead><tr><th>Kode</th><th>Nama</th><th>Tahun ajaran</th><th>Anggota</th></tr></thead>
+  <tbody>
+  {% for h in items %}
+    <tr><td>{{ h.code }}</td><td><a href="/admin/rombel/{{ h.id }}">{{ h.name }}</a></td><td>{{ h.academic_year ?: '-' }}</td><td>{{ h.members }}</td></tr>
+  {% else %}<tr><td colspan="4" class="muted">Belum ada rombel.</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}
