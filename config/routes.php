@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Admin\CohortController;
 use App\Http\Controllers\Admin\CourseController as AdminCourseController;
+use App\Http\Controllers\Admin\ImportController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CourseController;
@@ -64,6 +65,12 @@ return static function (App $app): void {
             $a->post('/rombel/{id:[0-9]+}/hapus', [CohortController::class, 'delete']);
             $a->post('/rombel/{id:[0-9]+}/anggota', [CohortController::class, 'addMembers']);
             $a->post('/rombel/{id:[0-9]+}/anggota/{uid:[0-9]+}/hapus', [CohortController::class, 'removeMember']);
+
+            $a->get('/impor', [ImportController::class, 'index']);
+            $a->post('/impor/pengguna', [ImportController::class, 'uploadUsers']);
+            $a->get('/impor/contoh-pengguna.csv', [ImportController::class, 'sample']);
+            $a->get('/impor/{id:[0-9]+}', [ImportController::class, 'show']);
+            $a->get('/impor/{id:[0-9]+}/gagal.csv', [ImportController::class, 'failedCsv']);
         })->add(new RoleMiddleware('admin'));
     })->add(AuthMiddleware::class);
 };

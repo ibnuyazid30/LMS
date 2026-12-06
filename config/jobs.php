@@ -1,0 +1,7 @@
+<?php
+declare(strict_types=1);
+
+// Peta tipe job => handler (lihat App\Worker\Worker).
+return [
+    'import_users' => App\Jobs\ImportUsersJob::class,
+];

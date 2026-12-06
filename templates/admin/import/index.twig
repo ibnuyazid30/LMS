@@ -1,0 +1,37 @@
+{% extends 'layout.twig' %}
+{% block title %}Impor pengguna · {{ app_name }}{% endblock %}
+{% block content %}
+<h1>Impor pengguna (CSV)</h1>
+{% if error|default(null) %}<div class="alert alert-error" role="alert">{{ error }}</div>{% endif %}
+<div class="grid grid-2">
+<form method="post" action="/admin/impor/pengguna" enctype="multipart/form-data" class="card stack">
+  <input type="hidden" name="_csrf" value="{{ csrf }}">
+  <label>File CSV <input type="file" name="file" accept=".csv,text/csv" required></label>
+  <button class="btn btn-primary" type="submit">Unggah &amp; proses</button>
+  <p class="muted small">Diproses di latar belakang. Anda bisa meninggalkan halaman ini.</p>
+</form>
+<div class="card small">
+  <h2 style="margin-top:0">Format kolom</h2>
+  <p><code>nama, username, email, password, peran, kelas, rombel</code></p>
+  <ul>
+    <li><b>peran</b>: siswa, guru, atau admin.</li>
+    <li><b>kelas</b> / <b>rombel</b>: kode, boleh lebih dari satu dipisah <code>;</code>. Guru di-enrol sebagai pengajar.</li>
+    <li>Username yang sudah ada akan diperbarui; password hanya diubah bila kolomnya diisi.</li>
+    <li>Pemisah <code>,</code> atau <code>;</code> (Excel Indonesia) sama-sama didukung.</li>
+  </ul>
+  <a class="btn btn-sm" href="/admin/impor/contoh-pengguna.csv">Unduh contoh CSV</a>
+</div>
+</div>
+<h2>Riwayat impor</h2>
+<div class="table-wrap card">
+<table>
+  <thead><tr><th>#</th><th>File</th><th>Status</th><th>Oleh</th><th>Waktu</th></tr></thead>
+  <tbody>
+  {% for j in jobs %}
+    <tr><td><a href="/admin/impor/{{ j.id }}">{{ j.id }}</a></td><td>{{ j.original_name ?: '-' }}</td>
+      <td>{% include 'admin/import/_badge.twig' with {status: j.status} %}</td><td>{{ j.creator ?: '-' }}</td><td class="small">{{ j.created_at|tgl }}</td></tr>
+  {% else %}<tr><td colspan="5" class="muted">Belum ada impor.</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

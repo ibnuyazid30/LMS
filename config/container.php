@@ -7,7 +7,9 @@ use App\Http\Session\SessionStore;
 use App\Http\View;
 use App\Infra\Config;
 use App\Infra\Db;
+use App\Infra\Queue;
 use App\Infra\RedisFactory;
+use App\Worker\Worker;
 use Psr\Container\ContainerInterface;
 use Psr\Http\Message\ResponseFactoryInterface;
 use Slim\Psr7\Factory\ResponseFactory;
@@ -20,6 +22,12 @@ return static fn (Config $config): array => [
     \Redis::class => factory(static fn () => RedisFactory::create($config)),
     SessionStore::class => factory(static fn () => new NativeSession($config)),
     View::class => factory(static fn () => new View($config)),
+    Queue::class => factory(static fn (ContainerInterface $c) => new Queue($c->get(\Redis::class), (string) $config->get('QUEUE_PREFIX', 'q:'))),
+    Worker::class => factory(static fn (ContainerInterface $c) => new Worker(
+        $c->get(Queue::class),
+        $c,
+        require $config->path('config/jobs.php'),
+    )),
     ResponseFactoryInterface::class => factory(static fn () => new ResponseFactory()),
     ErrorHandler::class => factory(static fn (ContainerInterface $c) => new ErrorHandler(
         $c->get(ResponseFactoryInterface::class),

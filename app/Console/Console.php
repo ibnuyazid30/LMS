@@ -56,6 +56,16 @@ final class Console
                 $this->line($applied ? 'Diterapkan: ' . implode(', ', $applied) : 'Database sudah terbaru.');
                 return 0;
             }],
+            'worker' => ['Jalankan worker background (--max-jobs=1000)', function (array $o): int {
+                $this->get(\App\Worker\Worker::class)->run((int) ($o['max-jobs'] ?? 1000));
+                return 0;
+            }],
+            'queue:stats' => ['Tampilkan isi antrean', function (): int {
+                foreach ($this->get(\App\Infra\Queue::class)->stats() as $k => $v) {
+                    $this->line(sprintf('%-10s %d', $k, $v));
+                }
+                return 0;
+            }],
         ];
     }
 

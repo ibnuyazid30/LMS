@@ -1,0 +1,1 @@
+{% set labels = {queued: 'Menunggu', running: 'Diproses', done: 'Selesai', failed: 'Gagal'} %}<span class="badge {{ status in ['failed'] ? 'badge-off' }}">{{ labels[status] }}</span>
