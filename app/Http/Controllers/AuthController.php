@@ -11,11 +11,14 @@ use App\Http\Session\SessionStore;
 use App\Http\View;
 use App\Infra\Audit;
 use App\Infra\Db;
+use App\Infra\RateLimiter;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 
 final class AuthController extends Controller
 {
+    private const PASSWORD_CHANGE_MAX = 5;
+
     public function __construct(
         private View $view,
         private AuthService $auth,
@@ -24,6 +27,7 @@ final class AuthController extends Controller
         private PasswordHasher $hasher,
         private Audit $audit,
         private Db $db,
+        private RateLimiter $limiter,
     ) {
     }
 
@@ -47,6 +51,7 @@ final class AuthController extends Controller
             $user = $this->auth->user();
             $this->session->regenerate();
             $this->session->set('uid', (int) $user['id']);
+            $this->session->set('epoch', (int) $user['session_epoch']);
             $this->session->set('_csrf', bin2hex(random_bytes(32)));
             return $this->redirect($response, '/');
         }
@@ -80,9 +85,17 @@ final class AuthController extends Controller
         $new = (string) ($in['password'] ?? '');
         $confirm = (string) ($in['password_confirm'] ?? '');
         $hash = (string) $this->db->value('SELECT password_hash FROM users WHERE id = ?', [$user['id']]);
+        $limitKey = 'pwchange:u:' . (int) $user['id'];
+        if ($this->limiter->tooMany($limitKey, self::PASSWORD_CHANGE_MAX)) {
+            $minutes = max(1, (int) ceil($this->limiter->availableIn($limitKey) / 60));
+            return $this->view->render($response, 'auth/change_password.twig', ['errors' => [
+                'current' => sprintf('Terlalu banyak percobaan. Coba lagi dalam %d menit.', $minutes),
+            ]], 429);
+        }
 
         $errors = [];
         if (!$this->hasher->verify($current, $hash)) {
+            $this->limiter->hit($limitKey, AuthService::WINDOW);
             $errors['current'] = 'Password saat ini salah.';
         }
         if (mb_strlen($new) < 8) {
@@ -95,9 +108,11 @@ final class AuthController extends Controller
         if ($errors) {
             return $this->view->render($response, 'auth/change_password.twig', ['errors' => $errors], 422);
         }
-        $this->users->setPassword((int) $user['id'], $new, false);
+        $epoch = $this->users->setPassword((int) $user['id'], $new, false);
+        $this->limiter->clear($limitKey);
         $this->audit->log((int) $user['id'], 'user.password_change', 'user', (int) $user['id']);
         $this->session->regenerate();
+        $this->session->set('epoch', $epoch);
         $this->session->flash('success', 'Password berhasil diganti.');
         return $this->redirect($response, '/');
     }

@@ -53,7 +53,7 @@ final class AuthService
         }
         $this->limiter->clear($uKey);
         if ($this->hasher->needsRehash((string) $row['password_hash'])) {
-            $this->users->setPassword((int) $row['id'], $password, (bool) $row['must_change_password']);
+            $this->users->rehash((int) $row['id'], $password);
         }
         $this->users->touchLogin((int) $row['id']);
         unset($row['password_hash']);

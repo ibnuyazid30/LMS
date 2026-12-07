@@ -37,7 +37,7 @@ final class SessionMiddleware implements MiddlewareInterface
             $token = bin2hex(random_bytes(32));
             $this->session->set('_csrf', $token);
         }
-        $this->view->share('csrf', $token);
+        $this->view->share('csrf', \App\Http\Csrf::mask($token));
         $this->view->share('flashes', $this->session->takeFlashes());
         return $handler->handle($request);
     }

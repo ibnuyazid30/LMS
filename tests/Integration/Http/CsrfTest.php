@@ -33,10 +33,45 @@ final class CsrfTest extends HttpTestCase
         self::assertNotSame(419, $r->getStatusCode());
     }
 
-    public function test_get_page_exposes_token_in_meta_tag(): void
+    private function metaToken(): string
     {
         $r = $this->get('/login');
         self::assertSame(200, $r->getStatusCode());
-        self::assertStringContainsString('<meta name="csrf-token" content="' . $this->session->get('_csrf') . '"', $this->body($r));
+        self::assertSame(1, preg_match('/<meta name="csrf-token" content="([^"]+)"/', $this->body($r), $m));
+        return $m[1];
+    }
+
+    public function test_get_page_exposes_masked_token_in_meta_tag(): void
+    {
+        $token = $this->metaToken();
+        self::assertNotSame($this->session->get('_csrf'), $token, 'token mentah tidak ditulis ke halaman (BREACH)');
+        self::assertTrue(\App\Http\Csrf::matches((string) $this->session->get('_csrf'), $token));
+    }
+
+    public function test_rendered_token_differs_per_response_and_is_accepted(): void
+    {
+        $a = $this->metaToken();
+        $b = $this->metaToken();
+        self::assertNotSame($a, $b);
+        foreach ([$a, $b] as $t) {
+            self::assertNotSame(419, $this->post('/login', ['_csrf' => $t, 'username' => 'x', 'password' => 'y'])->getStatusCode());
+            self::assertNotSame(419, $this->request('POST', '/login', ['username' => 'x', 'password' => 'y'], ['X-CSRF-Token' => $t])->getStatusCode());
+        }
+    }
+
+    public function test_raw_session_token_still_accepted(): void
+    {
+        // Tab yang dibuka sebelum deploy masih memegang token mentah.
+        $raw = $this->csrfToken();
+        self::assertNotSame(419, $this->post('/login', ['_csrf' => $raw, 'username' => 'x', 'password' => 'y'])->getStatusCode());
+    }
+
+    public function test_tampered_masked_token_rejected(): void
+    {
+        $t = $this->metaToken();
+        $mid = intdiv(strlen($t), 2);
+        $t[$mid] = $t[$mid] === 'A' ? 'B' : 'A';
+        self::assertSame(419, $this->post('/login', ['_csrf' => $t, 'username' => 'x', 'password' => 'y'])->getStatusCode());
+        self::assertSame(419, $this->post('/login', ['_csrf' => str_repeat('A', strlen($t)), 'username' => 'x', 'password' => 'y'])->getStatusCode());
     }
 }

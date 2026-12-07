@@ -162,6 +162,8 @@
     });
     if (keepalive) { req.catch(function () { /* tetap tertunda; dicoba lagi nanti */ }); return; }
     req.then(function (r) {
+      // 401 = sesi berakhir; 419 = sesi sudah hilang sehingga token CSRF tidak cocok lagi.
+      if (r.status === 401 || r.status === 419) { throw new Error('session'); }
       if (r.status === 403 || r.status === 404) { throw new Error('forbidden'); }
       if (!r.ok) { throw new Error('HTTP ' + r.status); }
       return r.json();
@@ -180,11 +182,20 @@
       showWarnings(res.warnings);
       if (res.status !== 'in_progress') { finish(); return; }
       if (hasPending()) { setStatus('Belum tersimpan', ''); schedule(SAVE_EVERY); } else { setStatus('Tersimpan', 'is-ok'); }
-    }).catch(function () {
+    }).catch(function (err) {
       inFlight = false;
       var delay = BACKOFF[Math.min(failures, BACKOFF.length - 1)];
       failures++;
-      setStatus('Belum tersimpan — mencoba lagi dalam ' + Math.round(delay / 1000) + ' detik', 'is-error');
+      if (err && err.message === 'session') {
+        // Sesi berakhir (mis. sandi direset). Jawaban tetap ada di perangkat ini dan terkirim setelah masuk lagi.
+        // Tidak dicoba ulang: tanpa sesi semua percobaan akan gagal. Jawaban dikirim setelah halaman dimuat ulang.
+        setStatus('Sesi berakhir — muat ulang halaman lalu masuk lagi. Jawaban Anda aman di perangkat ini.', 'is-error');
+        window.clearTimeout(timer);
+        timer = null;
+        return;
+      } else {
+        setStatus('Belum tersimpan — mencoba lagi dalam ' + Math.round(delay / 1000) + ' detik', 'is-error');
+      }
       window.clearTimeout(timer);
       timer = null;
       schedule(delay);

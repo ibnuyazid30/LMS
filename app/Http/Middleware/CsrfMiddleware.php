@@ -36,7 +36,7 @@ final class CsrfMiddleware implements MiddlewareInterface
         $given = is_array($body) && isset($body['_csrf']) && is_string($body['_csrf'])
             ? $body['_csrf']
             : $request->getHeaderLine('X-CSRF-Token');
-        if (!is_string($expected) || $expected === '' || $given === '' || !hash_equals($expected, $given)) {
+        if (!is_string($expected) || !\App\Http\Csrf::matches($expected, $given)) {
             throw new HttpException($request, 'Token CSRF tidak valid', 419);
         }
         return $handler->handle($request);

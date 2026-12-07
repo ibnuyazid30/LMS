@@ -32,7 +32,9 @@ final class AuthMiddleware implements MiddlewareInterface
     {
         $uid = $this->session->get('uid');
         $user = is_int($uid) ? $this->users->find($uid) : null;
-        if ($user === null || !$user['is_active']) {
+        // Sandi diganti/direset sejak sesi ini dibuat → sesi berakhir.
+        $stale = $user !== null && (int) ($this->session->get('epoch') ?? 0) !== (int) $user['session_epoch'];
+        if ($user === null || !$user['is_active'] || $stale) {
             if ($user !== null) {
                 $this->session->destroy();
             }

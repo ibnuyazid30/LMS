@@ -7,7 +7,7 @@ use App\Infra\Db;
 
 final class UserRepository
 {
-    private const COLUMNS = 'id, username, email, name, role, is_active, must_change_password, last_login_at, created_at';
+    private const COLUMNS = 'id, username, email, name, role, is_active, must_change_password, last_login_at, created_at, session_epoch';
 
     public function __construct(private Db $db, private PasswordHasher $hasher)
     {
@@ -61,13 +61,23 @@ final class UserRepository
         $this->db->update('users', $allowed, ['id' => $id]);
     }
 
-    public function setPassword(int $id, string $plain, bool $mustChange): void
+    /**
+     * Ganti sandi dan naikkan session_epoch: semua sesi lain pengguna ini berakhir.
+     * @return int epoch baru (simpan ke sesi yang ingin tetap masuk)
+     */
+    public function setPassword(int $id, string $plain, bool $mustChange): int
     {
-        $this->db->update('users', [
-            'password_hash' => $this->hasher->hash($plain),
-            'must_change_password' => $mustChange,
-            'updated_at' => new \DateTimeImmutable(),
-        ], ['id' => $id]);
+        return (int) $this->db->value(
+            'UPDATE users SET password_hash = ?, must_change_password = ?, session_epoch = session_epoch + 1, updated_at = now()
+             WHERE id = ? RETURNING session_epoch',
+            [$this->hasher->hash($plain), $mustChange ? 'true' : 'false', $id]
+        );
+    }
+
+    /** Hash ulang sandi yang sama (parameter argon2 berubah) tanpa mengakhiri sesi. */
+    public function rehash(int $id, string $plain): void
+    {
+        $this->db->exec('UPDATE users SET password_hash = ? WHERE id = ?', [$this->hasher->hash($plain), $id]);
     }
 
     public function touchLogin(int $id): void
