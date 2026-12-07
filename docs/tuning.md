@@ -46,6 +46,7 @@ Semua query panas rata-rata di bawah 0,35 ms (lihat bagian 3).
 - `gzip` untuk HTML, CSS, JS, dan JSON. Halaman siswa (HTML + aset, setelah gzip) berukuran 21–27 KB, jauh di bawah anggaran 100 KB. `tests/Integration/PageBudgetTest.php` menjaga anggaran ini.
 - `/assets/` memakai `Cache-Control: public, max-age=31536000, immutable`. URL aset membawa versi, jadi browser siswa cukup mengunduhnya sekali.
 - `open_file_cache` untuk aset statis, dan `fastcgi_buffers` cukup besar agar halaman soal tidak ditulis ke disk.
+- Server port 80 hanya mengalihkan ke HTTPS, kecuali `/.well-known/acme-challenge/` untuk perpanjangan Let's Encrypt (`certbot certonly --webroot -w /var/www/letsencrypt -d lms.sekolah.sch.id`). Tanpa pengecualian ini, perpanjangan otomatis gagal dan sertifikat kedaluwarsa setelah 90 hari.
 - **Tanpa** keepalive ke PHP-FPM: koneksi FastCGI yang idle mengikat worker FPM.
 - `/_files/` dan `/_konten/` bersifat `internal` (hanya lewat `X-Accel-Redirect`), dan header CSP diteruskan sesuai README.
 

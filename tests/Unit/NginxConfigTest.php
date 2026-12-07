@@ -12,18 +12,39 @@ use PHPUnit\Framework\TestCase;
  */
 final class NginxConfigTest extends TestCase
 {
-    private static function location(string $name): string
+    private static function conf(string $file): string
     {
-        $conf = (string) file_get_contents(dirname(__DIR__, 2) . '/deploy/nginx/dev.conf');
+        return (string) file_get_contents(dirname(__DIR__, 2) . '/deploy/nginx/' . $file);
+    }
+
+    private static function location(string $name, string $file = 'dev.conf'): string
+    {
+        $conf = self::conf($file);
         self::assertSame(1, preg_match('#location ' . preg_quote($name, '#') . ' \{(.*?)\n    \}#s', $conf, $m), "lokasi $name ada");
         return $m[1];
     }
 
-    public function test_private_files_keep_csp_from_php_and_nosniff(): void
+    /** @return list<array{string}> */
+    public static function files(): array
     {
-        $loc = self::location('/_files/');
+        return [['dev.conf'], ['production.conf']];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('files')]
+    public function test_private_files_keep_csp_from_php_and_nosniff(string $file): void
+    {
+        $loc = self::location('/_files/', $file);
         self::assertStringContainsString('internal;', $loc);
         self::assertStringContainsString('add_header Content-Security-Policy $upstream_http_content_security_policy always;', $loc);
         self::assertStringContainsString('add_header X-Content-Type-Options nosniff always;', $loc);
+    }
+
+    public function test_production_http_server_serves_acme_challenge_before_redirect(): void
+    {
+        // Perpanjangan sertifikat Let's Encrypt (webroot) memanggil http://.../.well-known/acme-challenge/
+        // Redirect ke HTTPS + `location ~ /\.` (deny) akan membuat perpanjangan gagal dan sertifikat kedaluwarsa.
+        self::assertSame(1, preg_match('#server \{\s*listen 80;(.*?)\n\}#s', self::conf('production.conf'), $m), 'server port 80 ada');
+        self::assertStringContainsString('location ^~ /.well-known/acme-challenge/ {', $m[1]);
+        self::assertStringNotContainsString("\n    return 301", $m[1], 'redirect di dalam location /, bukan di level server');
     }
 }
