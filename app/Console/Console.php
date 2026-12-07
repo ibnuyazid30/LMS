@@ -64,7 +64,12 @@ final class Console
                 return 0;
             }],
             'worker' => ['Jalankan worker background (--max-jobs=1000)', function (array $o): int {
-                $this->get(\App\Worker\Worker::class)->run((int) ($o['max-jobs'] ?? 1000));
+                $worker = $this->get(\App\Worker\Worker::class);
+                $attempts = $this->get(\App\Domain\Quiz\AttemptService::class);
+                // Kirim otomatis attempt yang waktunya habis: cek ZSET Redis tiap 5 detik, sapu DB tiap menit.
+                $worker->every(5, fn () => $attempts->finalizeDue(time(), false));
+                $worker->every(60, fn () => $attempts->finalizeDue(time(), true));
+                $worker->run((int) ($o['max-jobs'] ?? 1000));
                 return 0;
             }],
             'queue:stats' => ['Tampilkan isi antrean', function (): int {
