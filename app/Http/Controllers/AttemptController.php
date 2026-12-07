@@ -121,6 +121,9 @@ final class AttemptController extends Controller
     /** Autosave JSON dari attempt.js. */
     public function saveJson(Request $request, Response $response, array $args): Response
     {
+        // Session (auth + CSRF) sudah dibaca: lepas lock Redis sekarang, supaya permintaan lain
+        // dari siswa yang sama (pindah halaman, keepalive) tidak menunggu UPSERT selesai.
+        $this->session->close();
         $in = $this->input($request);
         $answers = array_values(array_filter(is_array($in['answers'] ?? null) ? $in['answers'] : [], 'is_array'));
         $events = array_values(array_filter(is_array($in['events'] ?? null) ? $in['events'] : [], 'is_array'));

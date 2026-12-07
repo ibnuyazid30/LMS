@@ -115,6 +115,16 @@ final class AttemptHttpTest extends HttpTestCase
         self::assertSame(419, $r->getStatusCode(), 'tanpa header CSRF ditolak');
     }
 
+    public function test_autosave_releases_session_lock_before_saving(): void
+    {
+        $aid = $this->startAttempt();
+        $csrf = $this->csrfToken();
+        $this->session->closed = false;
+        $res = $this->json($aid, ['answers' => [['slot' => 2, 'seq' => 9, 'response' => ['answer' => 'Isi']]]], $csrf);
+        self::assertSame([2], $res['saved']);
+        self::assertTrue($this->session->closed, 'lock session dilepas sebelum UPSERT (spec 5.1 langkah 4)');
+    }
+
     public function test_summary_submit_and_review_respects_options(): void
     {
         $aid = $this->startAttempt();
