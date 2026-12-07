@@ -5,6 +5,10 @@
     {% if it.kind == 'material' %}
       <span class="item-kind" aria-hidden="true">{{ it.material_kind == 'html' ? 'HTML' : (it.original_name ? it.original_name|split('.')|last|upper : 'FILE') }}</span>
       <a href="/kelas/{{ course.id }}/materi/{{ it.material_id }}">{{ it.title }}</a>
+    {% elseif it.kind == 'quiz' %}
+      <span class="item-kind item-quiz" aria-hidden="true">KUIS</span>
+      <a href="/kelas/{{ course.id }}/kuis/{{ it.quiz_id }}">{{ it.title }}</a>
+      {% if it.time_close %}<span class="muted small">tutup {{ it.time_close|tgl('d M Y H:i') }}</span>{% endif %}
     {% endif %}
     {% if not it.visible %}<span class="badge badge-off">Tersembunyi</span>{% endif %}
   </li>

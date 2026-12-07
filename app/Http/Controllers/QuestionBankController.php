@@ -9,6 +9,7 @@ use App\Domain\Question\QuestionRepository;
 use App\Domain\Question\QuestionService;
 use App\Domain\Question\QuestionTypes;
 use App\Http\CourseGuard;
+use App\Http\QuestionFiles;
 use App\Http\Session\SessionStore;
 use App\Http\View;
 use App\Infra\Audit;
@@ -21,10 +22,6 @@ use Slim\Psr7\Stream;
 /** Bank soal per kelas: kategori, daftar soal, aksi massal, ekspor, file soal. Hanya guru/admin kelas. */
 final class QuestionBankController extends Controller
 {
-    /** File soal yang aman ditampilkan inline; selain ini selalu diunduh. */
-    private const INLINE = ['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'image/bmp'];
-    private const FILE_CSP = "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; sandbox";
-
     public function __construct(
         private View $view,
         private CourseGuard $guard,
@@ -164,13 +161,7 @@ final class QuestionBankController extends Controller
         $this->notFoundUnless($owned, $request);
         $file = $this->questions->fileFor($versionId, (string) $args['area'], (string) $args['file']);
         $this->notFoundUnless($file, $request);
-        $inline = in_array($file['mime'], self::INLINE, true);
-        return $this->storage->serve($response, $file['storage_key'], $inline ? $file['mime'] : 'application/octet-stream',
-            $inline ? null : basename((string) $args['file']), '/_files/', [
-                'Content-Security-Policy' => self::FILE_CSP,
-                // Isi sebuah versi tidak pernah berubah.
-                'Cache-Control' => 'private, max-age=86400',
-            ]);
+        return QuestionFiles::serve($this->storage, $response, $file, (string) $args['file']);
     }
 
     // ------------------------------------------------------------------

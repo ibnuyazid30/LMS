@@ -1,0 +1,24 @@
+{% extends 'layout.twig' %}
+{% block title %}Tinjauan · {{ quiz.title }}{% endblock %}
+{% block content %}
+<p><a href="/kelas/{{ course.id }}/kuis/{{ quiz.id }}">‹ {{ quiz.title }}</a></p>
+<h1>Tinjauan percobaan ke-{{ attempt.attempt_no }}</h1>
+<div class="card">
+  <dl class="facts">
+    <div><dt>Mulai</dt><dd>{{ attempt.started_at|tgl('d M Y H:i') }}</dd></div>
+    <div><dt>Dikirim</dt><dd>{{ attempt.submitted_at ? attempt.submitted_at|tgl('d M Y H:i') : '-' }}</dd></div>
+    <div><dt>Status</dt><dd>{{ {in_progress: 'Sedang dikerjakan', submitted: 'Dikirim', graded: 'Selesai dinilai'}[attempt.status] }}</dd></div>
+    {% if policy.marks %}<div><dt>Nilai</dt><dd>
+      {% if grade is not null %}<strong>{{ grade|number_format(2, ',', '.') }}</strong> / {{ quiz.max_grade + 0 }}
+      {% elseif attempt.needs_grading %}Menunggu penilaian guru{% else %}Sedang dinilai…{% endif %}</dd></div>{% endif %}
+    {% if teacher and quiz.tab_policy != 'off' %}<div><dt>Pindah tab</dt><dd>{{ attempt.tab_violations }} kali</dd></div>{% endif %}
+  </dl>
+</div>
+{% if not policy.responses and not policy.marks %}
+  <div class="card muted">Jawaban sudah dikirim. Tinjauan belum dibuka oleh guru.</div>
+{% else %}
+  {% for s in slots %}
+    {% include 'attempt/_slot.twig' with {s: s, number: numbers[s.slot]} %}
+  {% endfor %}
+{% endif %}
+{% endblock %}

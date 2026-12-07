@@ -253,7 +253,14 @@ final class AttemptService
         return $meta;
     }
 
-    private function expired(array $attempt): bool
+    /** Sisa detik attempt (null = tanpa batas waktu). */
+    public function remaining(array $attempt): ?int
+    {
+        return $attempt['deadline_at'] === null ? null : max(0, strtotime((string) $attempt['deadline_at']) - $this->clock->ts());
+    }
+
+    /** Batas waktu + grace sudah lewat. */
+    public function expired(array $attempt): bool
     {
         return $attempt['deadline_at'] !== null && $this->clock->ts() > strtotime((string) $attempt['deadline_at']) + self::GRACE;
     }

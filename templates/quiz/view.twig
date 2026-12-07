@@ -1,0 +1,67 @@
+{% extends 'layout.twig' %}
+{% block title %}{{ quiz.title }} · {{ app_name }}{% endblock %}
+{% block content %}
+<p><a href="/kelas/{{ course.id }}{% if quiz.section_id %}#topik-{{ quiz.section_id }}{% endif %}">‹ {{ course.name }}</a></p>
+<div class="spread">
+  <h1>{{ quiz.title }}{% if not quiz.visible %} <span class="badge badge-off">Tersembunyi</span>{% endif %}</h1>
+  {% if canManage %}{% block manage_links %}{% include 'quiz/_manage_links.twig' ignore missing %}{% endblock %}{% endif %}
+</div>
+{% if quiz.intro %}<div class="card q-text">{{ quiz.intro|raw }}</div>{% endif %}
+
+<div class="card">
+  <dl class="facts">
+    <div><dt>Dibuka</dt><dd>{{ quiz.time_open ? quiz.time_open|tgl('d M Y H:i') : 'Kapan saja' }}</dd></div>
+    <div><dt>Ditutup</dt><dd>{{ quiz.time_close ? quiz.time_close|tgl('d M Y H:i') : 'Tidak ada batas' }}</dd></div>
+    <div><dt>Batas waktu</dt><dd>{{ quiz.time_limit_sec ? (quiz.time_limit_sec // 60) ~ ' menit' : 'Tanpa batas waktu' }}</dd></div>
+    <div><dt>Kesempatan</dt><dd>{{ quiz.attempts_allowed > 0 ? quiz.attempts_allowed ~ ' kali' : 'Tidak terbatas' }}</dd></div>
+    <div><dt>Penilaian</dt><dd>{{ methods[quiz.grade_method] }} · nilai maksimum {{ quiz.max_grade + 0 }}</dd></div>
+    <div><dt>Jumlah soal</dt><dd>{{ slotCount }}</dd></div>
+  </dl>
+  {% if quiz.tab_policy != 'off' %}<p class="small muted">Perpindahan tab/jendela selama mengerjakan akan dicatat{% if quiz.tab_policy == 'autosubmit' %} dan jawaban dikirim otomatis setelah {{ quiz.tab_limit }} kali{% endif %}.</p>{% endif %}
+</div>
+
+{% if error %}<div class="alert alert-error" role="alert">{{ error }}</div>{% endif %}
+
+{% if role == 'student' %}
+  {% if attempts %}
+  <div class="card">
+    <h2 class="h-card">Riwayat pengerjaan</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Ke-</th><th>Status</th><th>Dikirim</th><th>Nilai</th><th></th></tr></thead>
+      <tbody>
+      {% for r in attempts %}
+        <tr>
+          <td>{{ r.a.attempt_no }}</td>
+          <td>{{ {in_progress: 'Sedang dikerjakan', submitted: 'Dikirim', graded: 'Selesai dinilai'}[r.a.status] }}{% if r.a.status == 'submitted' and r.a.needs_grading %} · menunggu penilaian guru{% endif %}</td>
+          <td>{{ r.a.submitted_at ? r.a.submitted_at|tgl('d M Y H:i') : '-' }}</td>
+          <td>{{ r.grade is not null ? r.grade|number_format(2, ',', '.') ~ ' / ' ~ (quiz.max_grade + 0) : (r.policy.marks ? '-' : 'Belum ditampilkan') }}</td>
+          <td>{% if r.a.status != 'in_progress' and (r.policy.responses or r.policy.marks) %}<a href="/attempt/{{ r.a.id }}/tinjau">Tinjau</a>{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+    {% if finalGrade is not null %}<p><strong>Nilai akhir: {{ finalGrade|number_format(2, ',', '.') }} / {{ quiz.max_grade + 0 }}</strong></p>{% endif %}
+  </div>
+  {% endif %}
+
+  <div class="card">
+  {% if open %}
+    <p>Anda sedang mengerjakan kuis ini{% if openRemaining is not null %} (sisa waktu sekitar {{ (openRemaining / 60)|round(0, 'ceil') }} menit){% endif %}.</p>
+    <a class="btn btn-primary" href="/attempt/{{ open.id }}">Lanjutkan mengerjakan</a>
+  {% elseif denied %}
+    <p class="muted">{{ denied }}</p>
+  {% elseif slotCount == 0 %}
+    <p class="muted">Kuis belum berisi soal.</p>
+  {% else %}
+    <form method="post" action="/kelas/{{ course.id }}/kuis/{{ quiz.id }}/mulai" class="stack"
+          {% if quiz.time_limit_sec %}data-confirm="Waktu {{ quiz.time_limit_sec // 60 }} menit akan berjalan sejak Anda mulai. Lanjutkan?"{% endif %}>
+      <input type="hidden" name="_csrf" value="{{ csrf }}">
+      {% if quiz.password_hash %}<label>Kata sandi kuis <input type="password" name="password" required autocomplete="off"></label>{% endif %}
+      <div><button class="btn btn-primary" type="submit">{{ attempts ? 'Mulai percobaan baru' : 'Mulai mengerjakan' }}</button></div>
+    </form>
+  {% endif %}
+  </div>
+{% else %}
+  <div class="card muted small">Guru dan admin tidak mengerjakan kuis. Gunakan pratinjau soal di bank soal untuk mencoba soal.</div>
+{% endif %}
+{% endblock %}

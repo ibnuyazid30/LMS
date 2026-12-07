@@ -1,0 +1,11 @@
+<div class="table-wrap"><table class="q-matching">
+  {% for r in s.rows %}
+  <tr class="{{ r.ok is same as(true) ? 'q-correct' : (r.ok is same as(false) ? 'q-wrong') }}">
+    <td>{{ r.html|raw }}</td>
+    <td><select name="{{ s.name }}[sub][{{ r.index }}]" aria-label="Pasangan untuk pertanyaan {{ loop.index }}" {{ s.disabled ? 'disabled' }}>
+      <option value="">Pilih…</option>
+      {% for o in r.options %}<option value="{{ o.value }}" {{ r.selected is same as(o.value) ? 'selected' }}>{{ o.text|raw }}</option>{% endfor %}
+    </select></td>
+  </tr>
+  {% endfor %}
+</table></div>

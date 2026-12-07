@@ -99,6 +99,18 @@ abstract class HttpTestCase extends DbTestCase
         return $this->request('POST', $uri, $form, $headers);
     }
 
+    /** POST berbadan JSON (seperti fetch dari attempt.js). */
+    protected function postJson(string $uri, array $data, array $headers = []): ResponseInterface
+    {
+        $request = (new ServerRequestFactory())->createServerRequest('POST', $uri, ['REMOTE_ADDR' => $headers['X-Test-Ip'] ?? '10.0.0.1'])
+            ->withBody((new StreamFactory())->createStream(json_encode($data, JSON_THROW_ON_ERROR)))
+            ->withHeader('Content-Type', 'application/json');
+        foreach ($headers as $k => $v) {
+            $request = $request->withHeader($k, $v);
+        }
+        return $this->app->handle($request);
+    }
+
     protected function csrfToken(): string
     {
         $token = $this->session->get('_csrf');

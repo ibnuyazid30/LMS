@@ -1,0 +1,24 @@
+{% extends 'layout.twig' %}
+{% block title %}Ringkasan · {{ quiz.title }}{% endblock %}
+{% block content %}
+<h1>{{ quiz.title }} — ringkasan</h1>
+{% if remaining is not null %}<p class="muted">Sisa waktu sekitar {{ (remaining / 60)|round(0, 'ceil') }} menit.</p>{% endif %}
+<div class="card">
+  <div class="table-wrap"><table>
+    <thead><tr><th>Soal</th><th>Status</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr><td><a href="/attempt/{{ attempt.id }}?hal={{ r.page }}#soal-{{ r.slot }}">Soal {{ numbers[r.slot] }}</a></td>
+          <td>{% if r.answered %}<span class="badge">Sudah dijawab</span>{% else %}<span class="badge badge-off">Belum dijawab</span>{% endif %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+<div class="row">
+  <a class="btn" href="/attempt/{{ attempt.id }}">‹ Kembali mengerjakan</a>
+  <form method="post" action="/attempt/{{ attempt.id }}/kirim" class="inline" data-confirm="Kirim semua jawaban? Setelah dikirim jawaban tidak bisa diubah.">
+    <input type="hidden" name="_csrf" value="{{ csrf }}">
+    <button class="btn btn-primary" type="submit">Kirim semua jawaban dan selesai</button>
+  </form>
+</div>
+{% endblock %}

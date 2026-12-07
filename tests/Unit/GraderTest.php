@@ -142,6 +142,24 @@ final class GraderTest extends TestCase
         self::assertSame('Jakarta; 10; a, b; y', Grader::rightAnswer(self::cloze()));
     }
 
+    public function test_matched_answer_index(): void
+    {
+        self::assertSame(2, Grader::matchedAnswer(self::mc(true, [1.0, 0.0, -0.5]), ['answer' => 2]));
+        self::assertNull(Grader::matchedAnswer(self::mc(false, [0.5, 0.5]), ['choices' => [0]]));
+        self::assertSame(1, Grader::matchedAnswer(self::sa([['*', 0.0], ['Jakarta', 1.0]]), ['answer' => 'jakarta']));
+        self::assertSame(0, Grader::matchedAnswer(self::sa([['*', 0.0], ['Jakarta', 1.0]]), ['answer' => 'Bandung']));
+        self::assertNull(Grader::matchedAnswer(self::sa([['Jakarta', 1.0]]), ['answer' => 'Bandung']));
+        self::assertSame(1, Grader::matchedAnswer(self::num([['10', 0.5, 2.0], ['10', 1.0, 0.1]]), ['answer' => '10,05']));
+        self::assertSame(1, Grader::matchedAnswer(self::q('truefalse', ['answers' => [self::a('true', 0.0), self::a('false', 1.0)]]), ['answer' => 'false']));
+    }
+
+    public function test_right_answer_file_urls_use_answer_area(): void
+    {
+        $q = self::mc(true, [1.0, 0.0]);
+        $q['data']['answers'][0]['text'] = '<img src="@@PLUGINFILE@@/a.png">';
+        self::assertSame('<img src="/f/answer:0/a.png">', Grader::rightAnswer($q, fn ($area, $name) => "/f/$area/$name"));
+    }
+
     public function test_short_answer_matcher(): void
     {
         self::assertTrue(ShortAnswerMatcher::matches('ÉCOLE', 'école', false));

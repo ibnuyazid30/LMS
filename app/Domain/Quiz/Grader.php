@@ -63,17 +63,49 @@ final class Grader
         return $out;
     }
 
-    /** Teks jawaban benar untuk halaman tinjauan (HTML aman). */
+    /**
+     * Indeks jawaban yang dipakai untuk menilai respons (untuk umpan balik per jawaban), atau null.
+     * MC tunggal/truefalse: pilihan siswa; shortanswer/numerical: jawaban cocok dengan fraction terbesar.
+     */
+    public static function matchedAnswer(array $q, array $response): ?int
+    {
+        $d = $q['data'] ?? [];
+        switch ($q['qtype']) {
+            case 'multichoice':
+                return !empty($d['single']) && isset($response['answer'], $d['answers'][(int) $response['answer']]) ? (int) $response['answer'] : null;
+            case 'truefalse':
+                foreach ($d['answers'] ?? [] as $i => $a) {
+                    if (isset($response['answer']) && $a['text'] === $response['answer']) {
+                        return $i;
+                    }
+                }
+                return null;
+            case 'shortanswer':
+                $r = (string) ($response['answer'] ?? '');
+                return trim($r) === '' ? null : self::bestIndex($d['answers'] ?? [], fn ($a) => ShortAnswerMatcher::matches($r, (string) $a['text'], !empty($d['usecase'])));
+            case 'numerical':
+                [$value] = self::numericValue($d, $response);
+                return $value === null ? null : self::bestIndex($d['answers'] ?? [], fn ($a) => self::numberMatches($a, $value));
+            default:
+                return null;
+        }
+    }
+
+    /**
+     * Teks jawaban benar untuk halaman tinjauan (HTML aman).
+     * @param callable(string $area, string $name):string|null $fileUrl
+     */
     public static function rightAnswer(array $q, ?callable $fileUrl = null): string
     {
         $d = $q['data'] ?? [];
-        $html = fn (array $a) => TextFormatter::toHtml((string) $a['text'], (string) ($a['format'] ?? 'html'), $fileUrl);
+        $html = fn (array $a, int $i) => TextFormatter::toHtml((string) $a['text'], (string) ($a['format'] ?? 'html'),
+            $fileUrl === null ? null : fn (string $n) => $fileUrl("answer:$i", $n));
         switch ($q['qtype']) {
             case 'multichoice':
                 $answers = $d['answers'] ?? [];
                 $max = $answers === [] ? 0 : max(array_map(fn ($a) => (float) $a['fraction'], $answers));
                 $right = array_filter($answers, fn ($a) => !empty($d['single']) ? (float) $a['fraction'] == $max && $max > 0 : (float) $a['fraction'] > 0);
-                return implode(', ', array_map($html, $right));
+                return implode(', ', array_map($html, $right, array_keys($right)));
             case 'truefalse':
                 return (float) ($d['answers'][0]['fraction'] ?? 0) == 1.0 ? 'Benar' : 'Salah';
             case 'shortanswer':
@@ -92,7 +124,8 @@ final class Grader
                 $items = [];
                 foreach (self::matchingStems($q) as $i) {
                     $s = $d['subquestions'][$i];
-                    $items[] = '<li>' . TextFormatter::toHtml((string) $s['text']['text'], (string) ($s['text']['format'] ?? 'html'), $fileUrl) . ' → ' . self::e(trim((string) $s['answer'])) . '</li>';
+                    $items[] = '<li>' . TextFormatter::toHtml((string) $s['text']['text'], (string) ($s['text']['format'] ?? 'html'),
+                        $fileUrl === null ? null : fn (string $n) => $fileUrl("subquestion:$i", $n)) . ' → ' . self::e(trim((string) $s['answer'])) . '</li>';
                 }
                 return '<ul>' . implode('', $items) . '</ul>';
             case 'cloze':
@@ -126,34 +159,15 @@ final class Grader
         if (trim($response) === '') {
             return 0.0;
         }
-        $best = null;
-        foreach ($answers as $a) {
-            if (ShortAnswerMatcher::matches($response, (string) $a['text'], $usecase)) {
-                $best = max($best ?? -INF, (float) $a['fraction']);
-            }
-        }
-        return max(0.0, $best ?? 0.0);
+        $i = self::bestIndex($answers, fn ($a) => ShortAnswerMatcher::matches($response, (string) $a['text'], $usecase));
+        return $i === null ? 0.0 : max(0.0, (float) $answers[$i]['fraction']);
     }
 
     private static function numerical(array $d, array $r): float
     {
-        $answer = trim((string) ($r['answer'] ?? ''));
-        $unit = trim((string) ($r['unit'] ?? ''));
-        if ($unit === '' && preg_match('/^([+-]?[\d.,]++(?:[eE][+-]?\d+)?+)\s*([^\d\s.,+-].*)$/u', $answer, $m)) {
-            [$answer, $unit] = [$m[1], trim($m[2])];
-        }
-        $value = NumberParser::parse($answer);
+        [$value, $unitOk] = self::numericValue($d, $r);
         if ($value === null) {
             return 0.0;
-        }
-        $units = $d['units'] ?? [];
-        $unitOk = $units === [];
-        foreach ($units as $u) {
-            if ($unit !== '' && $u['unit'] === $unit) {
-                $value /= (float) $u['multiplier'];
-                $unitOk = true;
-                break;
-            }
         }
         $f = self::numberFraction($d['answers'] ?? [], $value);
         $type = (int) ($d['unitgradingtype'] ?? 0);
@@ -164,21 +178,52 @@ final class Grader
         return max(0.0, $f);
     }
 
-    private static function numberFraction(array $answers, float $value): float
+    /** @return array{0:?float,1:bool} [nilai dalam satuan dasar, satuan dikenali] */
+    private static function numericValue(array $d, array $r): array
     {
-        $best = null;
-        foreach ($answers as $a) {
-            if ($a['text'] === '*') {
-                $ok = true;
-            } else {
-                $key = (float) $a['text'];
-                $ok = abs($value - $key) <= (float) ($a['tolerance'] ?? 0) + 1e-9 * max(1.0, abs($key));
-            }
-            if ($ok) {
-                $best = max($best ?? -INF, (float) $a['fraction']);
+        $answer = trim((string) ($r['answer'] ?? ''));
+        $unit = trim((string) ($r['unit'] ?? ''));
+        if ($unit === '' && preg_match('/^([+-]?[\d.,]++(?:[eE][+-]?\d+)?+)\s*([^\d\s.,+-].*)$/u', $answer, $m)) {
+            [$answer, $unit] = [$m[1], trim($m[2])];
+        }
+        $value = NumberParser::parse($answer);
+        if ($value === null) {
+            return [null, false];
+        }
+        $units = $d['units'] ?? [];
+        foreach ($units as $u) {
+            if ($unit !== '' && $u['unit'] === $unit) {
+                return [$value / (float) $u['multiplier'], true];
             }
         }
-        return $best ?? 0.0;
+        return [$value, $units === []];
+    }
+
+    private static function numberMatches(array $a, float $value): bool
+    {
+        if ($a['text'] === '*') {
+            return true;
+        }
+        $key = (float) $a['text'];
+        return abs($value - $key) <= (float) ($a['tolerance'] ?? 0) + 1e-9 * max(1.0, abs($key));
+    }
+
+    private static function numberFraction(array $answers, float $value): float
+    {
+        $i = self::bestIndex($answers, fn ($a) => self::numberMatches($a, $value));
+        return $i === null ? 0.0 : (float) $answers[$i]['fraction'];
+    }
+
+    /** Indeks jawaban cocok dengan fraction terbesar. */
+    private static function bestIndex(array $answers, callable $matches): ?int
+    {
+        $best = null;
+        foreach ($answers as $i => $a) {
+            if ($matches($a) && ($best === null || (float) $a['fraction'] > (float) $answers[$best]['fraction'])) {
+                $best = $i;
+            }
+        }
+        return $best;
     }
 
     private static function matching(array $q, array $r): float

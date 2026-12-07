@@ -1,0 +1,36 @@
+{% extends 'layout.twig' %}
+{% block title %}{{ quiz.title }} · {{ app_name }}{% endblock %}
+{% block body_class %}attempt-body{% endblock %}
+{% block content %}
+<div class="attempt-bar" role="region" aria-label="Status pengerjaan">
+  <strong class="attempt-title">{{ quiz.title }}</strong>
+  <span id="save-status" class="save-status" role="status" aria-live="polite"></span>
+  {% if remaining is not null %}<span class="timer" id="timer" aria-live="off" title="Sisa waktu">--:--</span>{% endif %}
+</div>
+<div id="tab-warning" class="alert alert-warning" role="alert" hidden></div>
+<div class="attempt-layout">
+  <form id="attempt-form" method="post" action="/attempt/{{ attempt.id }}/halaman" class="attempt-main" autocomplete="off"
+        data-attempt="{{ attempt.id }}" data-remaining="{{ remaining ?? '' }}" data-tab-policy="{{ quiz.tab_policy }}"
+        data-tab-limit="{{ quiz.tab_limit }}" data-warnings="{{ attempt.tab_violations }}"
+        data-save-url="/attempt/{{ attempt.id }}/simpan" data-review-url="/attempt/{{ attempt.id }}/tinjau">
+    <input type="hidden" name="_csrf" value="{{ csrf }}">
+    <input type="hidden" name="page" value="{{ page }}">
+    <input type="hidden" name="seq" value="">
+    {% for s in slots %}
+      {% include 'attempt/_slot.twig' with {s: s, number: numbers[s.slot]} %}
+    {% endfor %}
+    <div class="attempt-actions">
+      {% if prev is not null %}<button class="btn" type="submit" name="goto" value="page:{{ prev }}">‹ Sebelumnya</button>{% endif %}
+      {% if next is not null %}<button class="btn btn-primary" type="submit" name="goto" value="page:{{ next }}">Berikutnya ›</button>
+      {% else %}<button class="btn btn-primary" type="submit" name="goto" value="summary">Selesai mengerjakan…</button>{% endif %}
+    </div>
+  </form>
+  <aside class="attempt-side card">
+    <h2 class="h-card">Soal</h2>
+    {% include 'attempt/_nav.twig' %}
+    <button class="btn btn-sm btn-block" type="submit" name="goto" value="summary" form="attempt-form">Ringkasan &amp; kirim</button>
+  </aside>
+</div>
+<noscript><div class="alert alert-info">JavaScript nonaktif: jawaban tersimpan setiap kali Anda pindah halaman. Waktu tetap dihitung oleh server.</div></noscript>
+{% endblock %}
+{% block scripts %}<script src="/assets/attempt.js?v={{ asset_version }}" defer></script>{% endblock %}

@@ -5,7 +5,7 @@ namespace App\Domain\Course;
 
 use App\Infra\Db;
 
-/** Item (materi, nanti juga kuis) yang diurutkan di dalam topik. */
+/** Item (materi dan kuis) yang diurutkan di dalam topik. */
 final class CourseItemRepository
 {
     public function __construct(private Db $db)
@@ -31,10 +31,11 @@ final class CourseItemRepository
     public function bySection(int $courseId, bool $includeHidden): array
     {
         $rows = $this->db->all(
-            'SELECT ci.id, ci.section_id, ci.kind, ci.visible, ci.material_id, m.title, m.kind AS material_kind,
-                    m.conversion_status, f.original_name
+            'SELECT ci.id, ci.section_id, ci.kind, ci.visible, ci.material_id, ci.quiz_id, coalesce(m.title, z.title) AS title,
+                    m.kind AS material_kind, m.conversion_status, f.original_name, z.time_open, z.time_close
              FROM course_items ci
              LEFT JOIN materials m ON m.id = ci.material_id
+             LEFT JOIN quizzes z ON z.id = ci.quiz_id
              LEFT JOIN files f ON f.id = m.file_id
              WHERE ci.course_id = ?' . ($includeHidden ? '' : ' AND ci.visible') . '
              ORDER BY ci.section_id, ci.position, ci.id',

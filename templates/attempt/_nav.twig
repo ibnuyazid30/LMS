@@ -1,0 +1,7 @@
+<nav class="q-nav" aria-label="Navigasi soal">
+  {% for n in nav %}
+    <button type="submit" name="goto" value="page:{{ n.page }}" form="attempt-form"
+            class="q-nav-btn{{ n.answered ? ' is-answered' }}{{ n.page == page ? ' is-current' }}{{ n.info ? ' is-info' }}"
+            data-nav-slot="{{ n.slot }}" aria-label="Soal {{ numbers[n.slot] }}{{ n.answered ? ' (sudah dijawab)' }}">{{ numbers[n.slot] }}</button>
+  {% endfor %}
+</nav>

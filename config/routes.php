@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\CohortController;
 use App\Http\Controllers\Admin\CourseController as AdminCourseController;
 use App\Http\Controllers\Admin\ImportController;
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\AttemptController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ContentController;
 use App\Http\Controllers\CourseController;
@@ -15,6 +16,7 @@ use App\Http\Controllers\MaterialController;
 use App\Http\Controllers\QuestionBankController;
 use App\Http\Controllers\QuestionController;
 use App\Http\Controllers\QuestionImportController;
+use App\Http\Controllers\QuizController;
 use App\Http\Controllers\SectionController;
 use App\Http\Middleware\AuthMiddleware;
 use App\Http\Middleware\RoleMiddleware;
@@ -57,6 +59,10 @@ return static function (App $app): void {
             $k->get('/materi/{mid:[0-9]+}/pdf', [MaterialController::class, 'pdf']);
             $k->post('/item/urutan', [CourseItemController::class, 'reorder']);
 
+            // Kuis
+            $k->get('/kuis/{qid:[0-9]+}', [QuizController::class, 'show']);
+            $k->post('/kuis/{qid:[0-9]+}/mulai', [QuizController::class, 'start']);
+
             // Bank soal (guru/admin kelas)
             $k->get('/bank-soal', [QuestionBankController::class, 'index']);
             $k->post('/bank-soal/kategori', [QuestionBankController::class, 'categoryStore']);
@@ -75,6 +81,17 @@ return static function (App $app): void {
             $k->post('/bank-soal/impor', [QuestionImportController::class, 'upload']);
             $k->get('/bank-soal/impor/{jid:[0-9]+}', [QuestionImportController::class, 'show']);
             $k->get('/bank-soal/ekspor', [QuestionBankController::class, 'export']);
+        });
+
+        // Pengerjaan attempt (kepemilikan dicek di controller)
+        $g->group('/attempt/{aid:[0-9]+}', function (Group $t) {
+            $t->get('', [AttemptController::class, 'page']);
+            $t->post('/halaman', [AttemptController::class, 'savePage']);
+            $t->post('/simpan', [AttemptController::class, 'saveJson']);
+            $t->get('/ringkasan', [AttemptController::class, 'summary']);
+            $t->post('/kirim', [AttemptController::class, 'submit']);
+            $t->get('/tinjau', [AttemptController::class, 'review']);
+            $t->get('/file/{vid:[0-9]+}/{area}/{file:.+}', [AttemptController::class, 'file']);
         });
 
         // Area admin
