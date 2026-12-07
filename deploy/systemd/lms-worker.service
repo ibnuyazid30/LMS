@@ -1,0 +1,26 @@
+# Worker background LMS: penilaian attempt, kirim otomatis saat waktu habis, impor, konversi dokumen.
+# WAJIB berjalan selama ujian. Pasang:
+#   sudo cp deploy/systemd/lms-worker.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now lms-worker
+# Setiap deploy: sudo systemctl restart lms-worker
+[Unit]
+Description=LMS background worker
+After=network-online.target postgresql.service redis-server.service pgbouncer.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=www-data
+Group=www-data
+WorkingDirectory=/var/www/lms
+# Worker keluar sendiri setelah 1.000 job (mencegah kebocoran memori); systemd langsung menyalakannya lagi.
+ExecStart=/usr/bin/php bin/console worker --max-jobs=1000
+Restart=always
+RestartSec=2
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

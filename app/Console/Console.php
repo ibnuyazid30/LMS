@@ -35,7 +35,7 @@ final class Console
         if (!isset($commands[$command])) {
             $this->line('Perintah tersedia:');
             foreach ($commands as $name => [$desc]) {
-                $this->line(sprintf('  %-16s %s', $name, $desc));
+                $this->line(sprintf('  %-18s %s', $name, $desc));
             }
             return $command === 'help' ? 0 : 1;
         }
@@ -47,6 +47,12 @@ final class Console
         }
     }
 
+    /** @return list<string> nama semua perintah (dipakai tes dokumentasi) */
+    public function names(): array
+    {
+        return array_keys($this->commands());
+    }
+
     /** @return array<string,array{0:string,1:callable}> */
     private function commands(): array
     {
@@ -56,7 +62,23 @@ final class Console
                 $this->line($applied ? 'Diterapkan: ' . implode(', ', $applied) : 'Database sudah terbaru.');
                 return 0;
             }],
-            'seed' => ['Isi data contoh (--siswa=1700)', function (array $o): int {
+            'admin:create' => ['Buat akun admin baru (--username=... --nama="...")', function (array $o): int {
+                $password = $this->get(\App\Ops\AdminAccount::class)->create((string) ($o['username'] ?? ''), (string) ($o['nama'] ?? ''));
+                $this->line('Admin dibuat. Sandi sementara (catat sekarang, tidak ditampilkan lagi): ' . $password);
+                $this->line('Sandi wajib diganti saat pertama masuk.');
+                return 0;
+            }],
+            'security:check' => ['Periksa konfigurasi keamanan produksi (exit 1 bila ada yang gagal)', function (): int {
+                $failed = 0;
+                foreach ($this->get(\App\Ops\ProductionCheck::class)->run() as $r) {
+                    $this->line(sprintf('%s %-22s %s', $r['ok'] ? '[OK]   ' : '[GAGAL]', $r['item'], $r['ok'] ? '' : $r['hint']));
+                    $failed += $r['ok'] ? 0 : 1;
+                }
+                $this->line($failed ? "$failed butir perlu diperbaiki." : 'Semua butir lulus.');
+                return $failed ? 1 : 0;
+            }],
+            'seed' => ['Isi data contoh (--siswa=1700); ditolak di produksi kecuali --paksa', function (array $o): int {
+                \App\Ops\EnvGuard::refuseInProduction($this->config, isset($o['paksa']), 'seed');
                 $seeder = $this->get(\App\Seed\DemoSeeder::class);
                 $summary = $seeder->run((int) ($o['siswa'] ?? 1700), 5, fn (string $m) => $this->line($m));
                 $this->line(json_encode($summary));
@@ -72,7 +94,8 @@ final class Console
                 $worker->run((int) ($o['max-jobs'] ?? 1000));
                 return 0;
             }],
-            'loadtest:prepare' => ['Siapkan kuis load test di UJIAN-BERSAMA (menghapus attempt lamanya)', function (): int {
+            'loadtest:prepare' => ['Siapkan kuis load test di UJIAN-BERSAMA (menghapus attempt lamanya); ditolak di produksi kecuali --paksa', function (array $o): int {
+                \App\Ops\EnvGuard::refuseInProduction($this->config, isset($o['paksa']), 'loadtest:prepare');
                 $this->line(json_encode($this->get(\App\LoadTest\ExamFixture::class)->prepare()));
                 return 0;
             }],

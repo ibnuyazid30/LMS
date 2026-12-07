@@ -39,6 +39,21 @@ final class NginxConfigTest extends TestCase
         self::assertStringContainsString('add_header X-Content-Type-Options nosniff always;', $loc);
     }
 
+    public function test_hsts_on_every_https_location_with_headers(): void
+    {
+        // add_header di dalam location menimpa add_header milik server, jadi HSTS harus diulang.
+        $conf = self::conf('production.conf');
+        self::assertSame(1, preg_match('~server \{\s*(?:#[^\n]*\n\s*)*listen 443(.*)\n\}~s', $conf, $m));
+        self::assertGreaterThan(0, preg_match_all('#\n    location ([^{]+)\{([^}]*)\}#', $m[1], $locs, PREG_SET_ORDER));
+        $missing = [];
+        foreach ($locs as [, $name, $body]) {
+            if (str_contains($body, 'add_header') && !str_contains($body, 'Strict-Transport-Security')) {
+                $missing[] = trim($name);
+            }
+        }
+        self::assertSame([], $missing);
+    }
+
     public function test_production_http_server_serves_acme_challenge_before_redirect(): void
     {
         // Perpanjangan sertifikat Let's Encrypt (webroot) memanggil http://.../.well-known/acme-challenge/

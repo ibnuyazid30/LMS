@@ -32,7 +32,8 @@ final class View
         $tz = (string) $config->get('APP_TIMEZONE', 'Asia/Jakarta');
         $this->twig->getExtension(\Twig\Extension\CoreExtension::class)->setTimezone($tz);
         $this->twig->addGlobal('app_name', (string) $config->get('APP_NAME', 'LMS Sekolah'));
-        $this->twig->addGlobal('asset_version', (string) $config->get('ASSET_VERSION', '1'));
+        $assetVersion = (string) $config->get('ASSET_VERSION', '');
+        $this->twig->addGlobal('asset_version', $assetVersion !== '' ? $assetVersion : AssetVersion::compute($config->path('public/assets')));
         $this->twig->addFilter(new TwigFilter('tgl', [self::class, 'formatDate']));
         $this->twig->addFunction(new TwigFunction('role_label', [self::class, 'roleLabel']));
     }
