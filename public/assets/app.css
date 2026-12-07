@@ -122,3 +122,4 @@ pre.debug{text-align:left;white-space:pre-wrap;font-size:12px;background:#111;co
 .slot-name{flex:1;min-width:200px}.slot-mark input{width:90px;min-height:34px;padding:4px 8px}
 .q-override{margin-top:10px}.q-override summary{cursor:pointer;color:var(--primary);font-size:.9rem}
 .gradebook td.num{text-align:right;font-variant-numeric:tabular-nums}
+.gradebook th:not(:first-child){text-align:right}
