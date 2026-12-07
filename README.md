@@ -166,14 +166,14 @@ pg_restore -h 127.0.0.1 -U lms -d lms_restore --no-owner backup/lms-2026-12-06.d
 
 ## Produksi (ringkas)
 
-Panduan lengkap beserta tuning PHP-FPM, Nginx, PostgreSQL, dan Redis untuk 1.700 pengguna akan ada di `docs/tuning.md` (Fase 5). Pokok-pokoknya:
+Panduan lengkap beserta tuning PHP-FPM, Nginx, PostgreSQL, PgBouncer, dan Redis untuk 1.700 pengguna, beserta hasil load test, ada di [`docs/tuning.md`](docs/tuning.md). Pokok-pokoknya:
 
 1. `APP_ENV=production`, `APP_DEBUG=false`, `SESSION_SECURE_COOKIE=true`, dan `APP_KEY` acak.
 2. `composer install --no-dev --classmap-authoritative`
-3. Nginx dengan HTTPS, gzip, dan cache aset panjang (lihat `deploy/nginx/`). Lokasi `/_files/` dan `/_konten/` harus `internal`. `/_konten/` wajib membawa header `Content-Security-Policy: sandbox ...`, dan `/_files/` wajib meneruskan CSP dari PHP (`add_header Content-Security-Policy $upstream_http_content_security_policy always;`) plus `X-Content-Type-Options: nosniff`, karena nginx tidak meneruskan header itu setelah `X-Accel-Redirect`.
-4. PHP-FPM + OPcache (`deploy/php/`). Aplikasi menyambung ke PgBouncer (`deploy/pgbouncer/`).
+3. Nginx dengan HTTPS, gzip, dan cache aset panjang (`deploy/nginx/production.conf`). Lokasi `/_files/` dan `/_konten/` harus `internal`. `/_konten/` wajib membawa header `Content-Security-Policy: sandbox ...`, dan `/_files/` wajib meneruskan CSP dari PHP (`add_header Content-Security-Policy $upstream_http_content_security_policy always;`) plus `X-Content-Type-Options: nosniff`, karena nginx tidak meneruskan header itu setelah `X-Accel-Redirect`.
+4. PHP-FPM + OPcache (`deploy/php/www.conf`, `php.ini`, `production.ini`), PostgreSQL (`deploy/postgres/postgresql.conf`). Aplikasi menyambung ke PgBouncer (`deploy/pgbouncer/`, `DB_PORT=6432`).
 5. `bin/console worker` dijalankan oleh systemd/supervisor (selalu restart). Worker **wajib** berjalan selama ujian: worker menilai attempt dan mengirim otomatis attempt yang waktunya habis. Worker juga menjalankan konversi LibreOffice (satu konversi per proses worker, sekitar 200–300 MB RAM saat berjalan).
-6. `bin/console migrate` setiap kali deploy.
+6. Setiap kali deploy: `bin/console migrate`, hapus container terkompilasi `rm -rf storage/cache/di`, lalu `systemctl reload php8.3-fpm` (OPcache produksi tidak memeriksa perubahan file, lihat `deploy/php/production.ini`), dan restart worker.
 
 ## Struktur folder
 
