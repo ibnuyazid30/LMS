@@ -120,11 +120,16 @@ final class QuestionBankController extends Controller
     public function deleteMany(Request $request, Response $response, array $args): Response
     {
         $course = $this->guard->manage($request, (int) $args['id']);
-        $n = $this->service->delete((int) $course['id'], $this->ids($this->input($request)));
-        if ($n > 0) {
-            $this->audit->log((int) $this->user($request)['id'], 'question.delete', 'course', (int) $course['id'], ['count' => $n]);
+        try {
+            $r = $this->service->remove((int) $course['id'], $this->ids($this->input($request)));
+        } catch (\DomainException $e) {
+            $this->session->flash('error', $e->getMessage());
+            return $this->redirect($response, $this->back($request, $course));
         }
-        $this->session->flash('success', "$n soal dihapus.");
+        if ($r['deleted'] + $r['hidden'] > 0) {
+            $this->audit->log((int) $this->user($request)['id'], 'question.delete', 'course', (int) $course['id'], ['count' => $r['deleted'], 'hidden' => $r['hidden']]);
+        }
+        $this->session->flash('success', "{$r['deleted']} soal dihapus." . ($r['hidden'] > 0 ? " {$r['hidden']} soal sudah pernah dikerjakan siswa sehingga disembunyikan, bukan dihapus." : ''));
         return $this->redirect($response, $this->back($request, $course));
     }
 

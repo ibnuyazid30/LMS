@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 
 use App\Domain\Course\SectionRepository;
 use App\Domain\Material\MaterialService;
+use App\Domain\Quiz\QuizService;
 use App\Http\CourseGuard;
 use App\Http\Session\SessionStore;
 use Psr\Http\Message\ResponseInterface as Response;
@@ -17,6 +18,7 @@ final class SectionController extends Controller
         private SectionRepository $sections,
         private SessionStore $session,
         private MaterialService $materials,
+        private QuizService $quizzes,
     ) {
     }
 
@@ -56,6 +58,7 @@ final class SectionController extends Controller
         $section = $this->sections->findInCourse((int) $course['id'], (int) $args['sid']);
         $this->notFoundUnless($section, $request);
         $this->materials->deleteForSection((int) $section['id']);
+        $this->quizzes->deleteForSection((int) $section['id']);
         $this->sections->delete((int) $section['id']);
         $this->session->flash('success', 'Topik dihapus.');
         return $this->redirect($response, "/kelas/{$course['id']}");

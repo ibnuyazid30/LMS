@@ -128,9 +128,16 @@ final class QuestionController extends Controller
     public function delete(Request $request, Response $response, array $args): Response
     {
         [$course, $row] = $this->load($request, $args);
-        $this->service->delete((int) $course['id'], [(int) $row['id']]);
-        $this->audit->log((int) $this->user($request)['id'], 'question.delete', 'question', (int) $row['id'], ['course_id' => (int) $course['id']]);
-        $this->session->flash('success', 'Soal dihapus.');
+        try {
+            $r = $this->service->remove((int) $course['id'], [(int) $row['id']]);
+        } catch (\DomainException $e) {
+            $this->session->flash('error', $e->getMessage());
+            return $this->redirect($response, "/kelas/{$course['id']}/bank-soal/soal/{$row['id']}");
+        }
+        $this->audit->log((int) $this->user($request)['id'], 'question.delete', 'question', (int) $row['id'], ['course_id' => (int) $course['id']] + $r);
+        $this->session->flash('success', $r['hidden'] > 0
+            ? 'Soal sudah pernah dikerjakan siswa, jadi disembunyikan (tidak dihapus) agar riwayat nilai tetap utuh.'
+            : 'Soal dihapus.');
         return $this->redirect($response, "/kelas/{$course['id']}/bank-soal?kategori={$row['category_id']}");
     }
 

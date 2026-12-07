@@ -99,6 +99,7 @@ final class CategoryRepository
         }
         $this->db->tx(function () use ($id, $cat) {
             $this->db->exec('UPDATE questions SET category_id = ? WHERE category_id = ?', [$cat['parent_id'], $id]);
+            $this->db->exec('UPDATE quiz_slots SET random_category_id = ? WHERE random_category_id = ?', [$cat['parent_id'], $id]);
             $this->db->exec('UPDATE question_categories SET parent_id = ? WHERE parent_id = ?', [$cat['parent_id'], $id]);
             $this->db->exec('DELETE FROM question_categories WHERE id = ?', [$id]);
         });

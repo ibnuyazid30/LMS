@@ -148,25 +148,60 @@ final class QuestionService
     /** @param list<int> $ids soal di luar kelas ini diabaikan */
     public function delete(int $courseId, array $ids): int
     {
+        return $this->remove($courseId, $ids)['deleted'];
+    }
+
+    /**
+     * Hapus soal milik kelas. Soal yang masih dipakai kuis ditolak (DomainException menyebut kuisnya);
+     * soal yang versinya sudah dikerjakan siswa hanya disembunyikan agar riwayat attempt tetap utuh.
+     * @param list<int> $ids
+     * @return array{deleted:int, hidden:int}
+     */
+    public function remove(int $courseId, array $ids): array
+    {
         $ids = self::ints($ids);
         if ($ids === []) {
-            return 0;
+            return ['deleted' => 0, 'hidden' => 0];
         }
-        [$count, $keys] = $this->db->tx(function () use ($courseId, $ids) {
+        [$count, $keys, $hidden] = $this->db->tx(function () use ($courseId, $ids) {
             $own = array_map('intval', array_column($this->db->all(
                 'SELECT q.id FROM questions q JOIN question_categories c ON c.id = q.category_id
                  WHERE c.course_id = ? AND q.id IN (' . Db::placeholders(count($ids)) . ')',
                 [$courseId, ...$ids]
             ), 'id'));
-            return $this->purge($own);
+            if ($own === []) {
+                return [0, [], 0];
+            }
+            $in = Db::placeholders(count($own));
+            $quizzes = array_column($this->db->all(
+                "SELECT DISTINCT z.title FROM quiz_slots s JOIN quizzes z ON z.id = s.quiz_id WHERE s.question_id IN ($in) ORDER BY z.title",
+                $own
+            ), 'title');
+            if ($quizzes !== []) {
+                throw new \DomainException('Soal masih dipakai di kuis: ' . implode(', ', $quizzes) . '. Keluarkan dari kuis terlebih dahulu.');
+            }
+            $versions = $this->db->all("SELECT id, question_id FROM question_versions WHERE question_id IN ($in)", $own);
+            $used = $versions === [] ? [] : array_map('intval', array_column($this->db->all(
+                'SELECT DISTINCT x FROM quiz_attempts a, unnest(a.question_version_ids) x
+                 WHERE a.question_version_ids && ?::bigint[] AND x = ANY(?::bigint[])',
+                array_fill(0, 2, '{' . implode(',', array_column($versions, 'id')) . '}')
+            ), 'x'));
+            $keep = array_values(array_unique(array_map(fn ($v) => (int) $v['question_id'], array_filter($versions, fn ($v) => in_array((int) $v['id'], $used, true)))));
+            if ($keep !== []) {
+                $this->db->exec('UPDATE questions SET hidden = true, updated_at = now() WHERE id IN (' . Db::placeholders(count($keep)) . ')', $keep);
+            }
+            [$n, $k] = $this->purge(array_values(array_diff($own, $keep)));
+            return [$n, $k, count($keep)];
         });
         $this->deleteBlobs($keys);
-        return $count;
+        return ['deleted' => $count, 'hidden' => $hidden];
     }
 
     public function deleteForCourse(int $courseId): void
     {
         $keys = $this->db->tx(function () use ($courseId) {
+            // Kuis kelas (beserta attempt-nya) dihapus dulu agar slot tidak menahan soal.
+            $this->db->exec('DELETE FROM quizzes WHERE course_id = ?', [$courseId]);
             $ids = array_map('intval', array_column($this->db->all(
                 'SELECT q.id FROM questions q JOIN question_categories c ON c.id = q.category_id WHERE c.course_id = ?',
                 [$courseId]
