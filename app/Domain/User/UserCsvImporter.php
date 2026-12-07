@@ -183,6 +183,10 @@ final class UserCsvImporter
                 $set['must_change_password'] = true;
             }
             $this->db->update('users', $set, ['id' => $id]);
+            if ($d['password'] !== '') {
+                // Sama dengan reset sandi oleh admin: semua sesi lama pengguna ini berakhir.
+                $this->db->exec('UPDATE users SET session_epoch = session_epoch + 1 WHERE id = ?', [$id]);
+            }
         }
         $courseRole = $d['role'] === 'student' ? 'student' : 'teacher';
         foreach ($d['courses'] as $courseId) {

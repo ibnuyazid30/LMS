@@ -90,6 +90,19 @@ final class UserCsvImporterTest extends DbTestCase
         self::assertSame('Nama Baru', $row['name']);
         self::assertSame('baru@x.id', $row['email']);
         self::assertTrue(password_verify('tetap123', $row['password_hash']));
+        self::assertSame(0, (int) $this->db->value('SELECT session_epoch FROM users WHERE id = ?', [$id]), 'sandi tidak berubah → sesi tetap');
+    }
+
+    public function test_password_set_by_import_ends_existing_sessions(): void
+    {
+        // Sama dengan reset sandi oleh admin: sesi lama pengguna itu harus berakhir.
+        $id = $this->db->insert('users', ['username' => 'lama', 'name' => 'Nama Lama', 'password_hash' => password_hash('tetap123', PASSWORD_DEFAULT), 'role' => 'student']);
+        $report = $this->importer->import($this->csv("nama,username,email,password,peran\nNama Lama,lama,,Baru12345,siswa\n"));
+        self::assertSame(1, $report['updated']);
+        $row = $this->db->one('SELECT password_hash, must_change_password, session_epoch FROM users WHERE id = ?', [$id]);
+        self::assertTrue(password_verify('Baru12345', $row['password_hash']));
+        self::assertTrue((bool) $row['must_change_password']);
+        self::assertSame(1, (int) $row['session_epoch']);
     }
 
     public function test_row_validation_errors(): void
