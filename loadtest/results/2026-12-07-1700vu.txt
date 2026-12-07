@@ -1,0 +1,74 @@
+Load test 1.700 VU — 2026-12-07
+================================
+Mesin: 1 container 4 vCPU (RAM 16 GB, konfigurasi untuk 8 GB). Generator beban (loadtest/run-node.mjs)
+berjalan DI MESIN YANG SAMA dengan server — angka di bawah termasuk beban generator.
+Stack: nginx 1.24 + PHP-FPM 8.3 (pm static 32, OPcache produksi) + PgBouncer (transaction, pool 20)
++ PostgreSQL 16 + Redis 7 + 1 worker. APP_ENV=production.
+Skenario: VUS=1700 RAMP=180 THINK=20; kuis 30 soal (18 PG, 4 B/S, 4 isian, 2 numerik, 2 esai), 5 soal/halaman,
+acak; tiap siswa: login (5% salah sandi dulu) → beranda → kelas → kuis → mulai → 6 halaman (autosave draf JSON
++ simpan form) → ringkasan → kirim → tinjau.
+
+## Ringkasan
+vus             1700
+duration_s      467
+requests        45985
+rps             98.4
+error_rate      0
+p50             34
+p90             87.4
+p95             113.5
+p99             179.2
+exam_submitted  1700
+vu_failed       0
+max_in_flight   42
+thresholds      {"p95<500ms":true,"error<0.5%":true,"semua_terkirim":true}
+
+## Per tag (ms)
+tag            count gagal     p50     p95     p99     max
+login_page      1700     0    20.5    64.2      96   127.3
+login           1700     0    63.7   170.9     227   318.2
+home            1700     0    26.9    88.4     145   229.1
+course          1700     0    30.2   116.1     187   255.2
+login_fail        85     0    63.1   169.6   260.9   260.9
+quiz            1700     0    32.9   124.7   199.2   307.5
+start           1700     0    42.8   185.6   301.4   447.4
+attempt_page   10200     0    35.7   113.2   172.5   307.9
+autosave       10200     0    34.7     105     161   286.7
+save_page      10200     0    35.5   116.7   182.4   301.5
+summary         1700     0    22.3    70.4   100.4   139.3
+submit          1700     0    22.7    71.8    95.8   150.3
+review          1700     0    28.5    82.2   104.4   170.8
+
+## loadtest:verify --kuis=8
+{
+    "attempts": 1700,
+    "submitted": 1700,
+    "graded": 1700,
+    "in_progress": 0,
+    "expected": 51000,
+    "missing": 0,
+    "wrong": 0,
+    "examples": []
+}
+LULUS: tidak ada jawaban yang hilang.
+
+## Sumber daya (vmstat 5 dtk, 93 sampel selama run)
+CPU rata-rata us=37% sy=5% idle=57%, puncak us+sy=77%; swap 0
+PHP-FPM 33 proses: total RSS 1.604 MB (rata-rata 48 MB, maks 52 MB); PostgreSQL total RSS 1.059 MB
+Redis used_memory 5,71 MB (puncak 7,27 MB)
+PgBouncer: puncak 601 transaksi/dtk, rata-rata tunggu pool per menit maks 7,2 ms
+
+## 12 query teratas pg_stat_statements (urut total waktu)
+  calls  mean_ms   max_ms  total_ms  query
+  20400     0.14      4.9      2845  INSERT INTO attempt_answers (attempt_id, slot, response, seq, saved_at) VALUES ($1, $2, $3::jsonb, $4, now()), ($5, $6, 
+  28900     0.07      5.7      1993  SELECT * FROM quiz_attempts WHERE id = $1
+  42500     0.03      5.5      1223  SELECT id, username, email, name, role, is_active, must_change_password, last_login_at, created_at FROM users WHERE id =
+  47600     0.02      3.8      1119  INSERT INTO attempt_answers (attempt_id, slot, response, seq, fraction, mark) VALUES ($1, $2, $3, $4, $5, $6) ON CONFLIC
+  15300     0.06      3.8       967  SELECT * FROM attempt_answers WHERE attempt_id = $1 ORDER BY slot
+  25500     0.03      2.3       843  SELECT q.*, ci.visible, ci.section_id, ci.id AS item_id FROM quizzes q LEFT JOIN course_items ci ON ci.quiz_id = q.id WH
+   1700     0.32      5.9       539  INSERT INTO quiz_attempts (quiz_id, user_id, attempt_no, status, started_at, deadline_at, layout, question_version_ids, 
+   1700     0.25      4.8       422  SELECT q.id, v.id AS version_id, v.qtype, v.data FROM questions q JOIN question_versions v ON v.id = q.current_version_i
+  19855     0.02      4.7       341  SELECT tab_violations FROM quiz_attempts WHERE id = $1
+   1700     0.13      2.7       228  SELECT s.*, v.name AS question_name, v.qtype, c.name AS category_name FROM quiz_slots s LEFT JOIN questions qq ON qq.id 
+   1700     0.12      1.2       210  UPDATE quiz_attempts SET status = $1, submitted_at = CASE WHEN deadline_at IS NOT NULL AND deadline_at < $2::timestamptz
+   1700     0.12      2.4       196  SELECT c.id, c.code, c.name, c.academic_year, my.role AS my_role, (SELECT string_agg(u.name, $1 ORDER BY u.name) FROM co

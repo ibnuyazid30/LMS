@@ -13,7 +13,7 @@ LMS ringan untuk sekolah: kelas, materi, dan kuis yang kompatibel dengan Moodle 
 | 2 | Materi (HTML/ZIP, PPT, DOC, PDF) | ✅ selesai |
 | 3 | Bank soal + impor/ekspor Moodle XML | ✅ selesai |
 | 4 | Kuis, attempt, autosave, penilaian, gradebook, statistik | ✅ selesai |
-| 5 | Optimasi + load test 1.700 pengguna | ⏳ |
+| 5 | Optimasi + load test 1.700 pengguna | ✅ selesai |
 | 6 | Hardening keamanan + dokumentasi lengkap | ⏳ |
 
 ## Konsep
@@ -175,6 +175,18 @@ Panduan lengkap beserta tuning PHP-FPM, Nginx, PostgreSQL, PgBouncer, dan Redis 
 5. `bin/console worker` dijalankan oleh systemd/supervisor (selalu restart). Worker **wajib** berjalan selama ujian: worker menilai attempt dan mengirim otomatis attempt yang waktunya habis. Worker juga menjalankan konversi LibreOffice (satu konversi per proses worker, sekitar 200–300 MB RAM saat berjalan).
 6. Setiap kali deploy: `bin/console migrate`, hapus container terkompilasi `rm -rf storage/cache/di`, lalu `systemctl reload php8.3-fpm` (OPcache produksi tidak memeriksa perubahan file, lihat `deploy/php/production.ini`), dan restart worker.
 
+## Load test
+
+Hasil 2026-12-07 (1.700 siswa serentak, 4 vCPU, konfigurasi `deploy/`): p95 **113 ms**, error **0%**, 1.700 ujian terkirim, **0 jawaban hilang** dari 51.000 (`bin/console loadtest:verify`). Generator beban berjalan di mesin yang sama dengan server; ulangi dengan k6 dari mesin terpisah sebelum ujian pertama.
+
+```bash
+bin/console seed --siswa=1700 && bin/console loadtest:prepare     # di server uji
+BASE_URL=... COURSE_ID=.. QUIZ_ID=.. VUS=1700 k6 run loadtest/exam.js   # dari mesin lain
+bin/console loadtest:verify --kuis=..                                # exit 0 = lulus
+```
+
+Skenario dan opsi: [`loadtest/README.md`](loadtest/README.md). Konfigurasi, analisis query, batas ukuran, NAT sekolah, dan pemantauan saat ujian: [`docs/tuning.md`](docs/tuning.md). Angka lengkap: `loadtest/results/`.
+
 ## Struktur folder
 
 ```
@@ -191,6 +203,7 @@ migrations/   skema database (SQL)
 public/       web root (index.php, assets)
 templates/    template Twig
 tests/        PHPUnit (Unit, Integration, fixtures)
-deploy/       konfigurasi nginx, php, pgbouncer, redis
-docs/         desain & rencana
+deploy/       konfigurasi produksi nginx, php, postgres, pgbouncer, redis
+loadtest/     skenario k6 + runner Node, hasil load test
+docs/         desain, rencana, tuning.md
 ```
