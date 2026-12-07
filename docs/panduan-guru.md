@@ -1,0 +1,107 @@
+# Panduan guru
+
+Guru mengelola kelas yang ia ampu: topik, materi, bank soal, kuis, penilaian, dan buku nilai. Kelas yang Anda ampu tampil di **Beranda**. Akun dan anggota kelas biasanya diatur admin ([panduan admin](panduan-admin.md)).
+
+## 1. Menyusun kelas
+
+Buka kelas dari **Beranda**.
+
+- **Tambah topik**: isi judul topik atau pertemuan (misalnya "Bab 1 — Bilangan"). Urutan topik bisa diubah dengan menggeser tanda ⋮⋮. **Hapus topik** juga menghapus isinya.
+- Di setiap topik ada **+ Tambah materi** dan **+ Tambah kuis**.
+- **Anggota**: daftar siswa dan guru kelas. Anda bisa menambahkan siswa satu per satu (**Tambahkan**), menghubungkan rombel (**Hubungkan**), atau melepasnya (**Lepas**).
+
+## 2. Materi
+
+**+ Tambah materi** → isi **Judul**, lalu pilih jenisnya:
+
+- **Dokumen**: PDF, DOC/DOCX, PPT/PPTX, ODT/ODP. Dokumen Office diubah otomatis menjadi PDF agar bisa dibaca langsung di browser. Selama proses itu, siswa tetap bisa mengunduh berkas aslinya.
+- **Konten HTML**: satu berkas `.html`, atau `.zip` yang berisi `index.html` beserta gambar, CSS, dan JS-nya (misalnya hasil ekspor alat pembuat media ajar). Konten ditampilkan dalam bingkai terpisah yang tidak bisa membaca data LMS.
+
+Hapus centang **Tampilkan ke siswa** untuk menyiapkan materi tanpa langsung terlihat siswa. Klik **Unggah** untuk menyimpan.
+
+## 3. Bank soal
+
+Menu kelas → **Bank soal**. Soal dikelompokkan per **kategori**, misalnya per bab.
+
+- **+ Buat soal**: pilih tipe soal, lalu isi teks soal, nilai default, dan jawabannya. Tipe yang tersedia: pilihan ganda (satu atau banyak jawaban), benar/salah, isian singkat, numerik, menjodohkan, esai, deskripsi (teks tanpa jawaban), dan cloze (isian rumpang dalam teks).
+- Mengubah soal menyimpan **versi baru** (**Simpan sebagai versi baru**). Siswa yang sudah mulai mengerjakan tetap memakai versi lama; versi baru dipakai attempt berikutnya.
+- **Pindahkan** / **Hapus**: centang soal, pilih kategori tujuan, lalu klik tombolnya.
+
+**Impor dari Moodle**
+
+1. Di Moodle: Bank soal → Ekspor → format **Moodle XML**.
+2. Di LMS: **Bank soal → Impor Moodle XML** → pilih berkas dan kategori tujuan.
+3. Impor berjalan di latar belakang. Laporannya menampilkan jumlah soal yang masuk dan daftar **Soal yang dilewati** beserta alasannya (misalnya tipe soal yang belum didukung).
+
+**Ekspor kategori ini** menghasilkan Moodle XML, sehingga soal bisa dibawa kembali ke Moodle atau ke kelas lain.
+
+## 4. Membuat kuis
+
+**+ Tambah kuis** di topik yang diinginkan. Halaman kuis punya tab **Pengaturan**, **Soal**, **Hasil**, **Penilaian esai**, dan **Statistik**.
+
+**Pengaturan**
+
+| Pengaturan | Keterangan |
+|---|---|
+| Judul, Petunjuk | Petunjuk tampil sebelum siswa mulai. |
+| Tampilkan ke siswa | Hapus centang selama kuis masih disiapkan. |
+| Dibuka / Ditutup | Di luar rentang ini siswa tidak bisa mulai. Attempt yang masih berjalan saat kuis ditutup akan dikirim otomatis. |
+| Batas waktu (menit, 0 = tanpa batas) | Dihitung server sejak siswa mulai. Saat waktu habis, jawaban terakhir dikirim otomatis. |
+| Kesempatan mengerjakan | Berapa kali siswa boleh mengerjakan. |
+| Metode nilai akhir | Nilai tertinggi, Rata-rata, Percobaan pertama, atau Percobaan terakhir. |
+| Nilai maksimum | Skala nilai kuis, misalnya 100. |
+| Soal per halaman | Misalnya 5. Siswa berpindah halaman dengan **Berikutnya ›**. |
+| Acak urutan soal / Acak urutan pilihan jawaban | Urutan berbeda untuk setiap siswa. |
+| Tinjauan | Apa yang boleh dilihat siswa (jawabannya, nilai, jawaban benar, umpan balik), **Setelah dikirim** dan/atau **Setelah kuis ditutup**. Untuk ujian, biasanya jawaban benar hanya ditampilkan setelah kuis ditutup. |
+| Kata sandi kuis | Diumumkan pengawas saat ujian dimulai. |
+| Batasi alamat IP | Misalnya subnet lab `192.168.10.0/24`. Siswa di luar jaringan itu tidak bisa mulai. |
+| Pindah tab/jendela | Tidak dipantau, Catat saja, Catat dan beri peringatan, atau Kirim otomatis setelah batas (lihat **Batas pindah tab**). |
+
+**Soal**
+
+- Centang soal dari bank soal di bawah, lalu **Tambahkan soal terpilih**.
+- **Tambah soal acak**: setiap siswa mendapat soal berbeda yang diambil acak dari satu kategori.
+- **Bobot** mengatur nilai tiap soal di kuis ini.
+- Setelah ada siswa yang mengerjakan, susunan soal **terkunci** agar nilai tetap adil. Periksa susunan soal sebelum kuis dibuka.
+
+**Uji dulu.** Sebelum ujian, kerjakan kuis dengan akun siswa uji (minta ke admin): cek batas waktu, kata sandi, batas IP, dan tinjauan. Hapus attempt uji itu dari **Hasil**.
+
+## 5. Hasil dan penilaian
+
+**Hasil kuis** menampilkan semua attempt: status, durasi, nilai, dan jumlah **pindah tab**. Gunakan filter status atau cari nama siswa.
+
+- **Tinjau**: melihat jawaban siswa soal per soal. Di setiap soal ada **Ubah nilai soal ini** untuk mengoreksi nilai otomatis (misalnya isian singkat yang ejaannya sedikit berbeda), lengkap dengan komentar.
+- **Hapus**: menghapus satu attempt, misalnya agar siswa bisa mengulang karena gangguan teknis. Nilai akhirnya dihitung ulang.
+- Hapus dan ubah nilai tercatat di jejak audit.
+
+**Penilaian esai** menampilkan soal esai yang perlu dinilai. Pilih satu soal, lalu nilai semua jawaban siswa untuk soal itu di satu halaman: isi nilai dan komentar, lalu **Simpan semua nilai**. Nilai akhir siswa langsung diperbarui.
+
+**Statistik kuis** menampilkan, per soal, **indeks kesukaran** (persentase rata-rata nilai) dan **daya beda** (seberapa baik soal membedakan siswa yang nilainya tinggi dan rendah). Soal dengan daya beda rendah atau negatif sebaiknya diperiksa: mungkin kunci jawabannya salah atau soalnya ambigu.
+
+## 6. Buku nilai
+
+Menu kelas → **Nilai** → **Buku nilai**: nilai akhir setiap siswa untuk setiap kuis, menurut metode nilai akhir kuis. Sel kosong berarti belum ada attempt yang selesai dinilai.
+
+- **Unduh Excel (.xlsx)** atau **Unduh CSV** untuk diolah lebih lanjut atau diunggah ke aplikasi rapor.
+- Klik judul kuis untuk membuka hasilnya.
+
+## 7. Hari ujian
+
+**Sehari sebelumnya**
+- [ ] Kuis sudah diuji dengan akun siswa uji, dan attempt uji sudah dihapus.
+- [ ] **Dibuka/Ditutup**, **Batas waktu**, **Kata sandi kuis**, dan **Batasi alamat IP** sudah benar.
+- [ ] **Tampilkan ke siswa** sudah dicentang (atau gunakan **Dibuka** agar kuis muncul tepat waktu).
+- [ ] Tinjauan diatur agar jawaban benar **tidak** tampil sebelum kuis ditutup.
+- [ ] Semua peserta ada di **Anggota**. Siswa yang belum pernah masuk sebaiknya mencoba masuk dan mengganti sandinya sebelum hari H.
+
+**Saat ujian**
+- Umumkan kata sandi kuis setelah semua siswa siap.
+- Pantau **Hasil**: siswa yang sedang mengerjakan berstatus "Sedang dikerjakan".
+- Bila koneksi siswa putus, jawabannya tetap tersimpan di perangkatnya dan terkirim otomatis saat tersambung lagi. Bila perangkat siswa mati, ia bisa masuk dari komputer lain dan **Lanjutkan mengerjakan**; jawaban yang sudah berstatus "Tersimpan" tidak hilang. Waktu tetap berjalan.
+- Bila siswa lupa sandi, minta admin **Reset password**. Siswa masuk lagi lalu melanjutkan.
+- Jangan mengubah susunan soal atau menghapus kuis selama ujian.
+
+**Sesudahnya**
+- Nilai esai di **Penilaian esai**.
+- Periksa **Statistik kuis** untuk soal yang bermasalah, lalu koreksi nilainya lewat **Tinjau → Ubah nilai soal ini** bila perlu.
+- Unduh buku nilai.

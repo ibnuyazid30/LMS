@@ -5,6 +5,15 @@ LMS ringan untuk sekolah: kelas, materi, dan kuis yang kompatibel dengan Moodle 
 - **Stack:** PHP 8.3 (Slim 4) · PostgreSQL 16 + PgBouncer · Redis 7 · Nginx + PHP-FPM · Twig + htmx (tanpa build step)
 - **Dokumen desain:** [`docs/superpowers/specs/2026-12-06-lms-design.md`](docs/superpowers/specs/2026-12-06-lms-design.md)
 
+## Dokumentasi
+
+| Untuk | Dokumen |
+|---|---|
+| Pengelola server | [Instalasi produksi](docs/instalasi-produksi.md) · [Tuning & load test](docs/tuning.md) · [Keamanan](docs/keamanan.md) |
+| Admin sekolah | [Panduan admin](docs/panduan-admin.md) |
+| Guru | [Panduan guru](docs/panduan-guru.md) |
+| Siswa | [Panduan siswa](docs/panduan-siswa.md) |
+
 ## Status fase
 
 | Fase | Isi | Status |
@@ -14,7 +23,7 @@ LMS ringan untuk sekolah: kelas, materi, dan kuis yang kompatibel dengan Moodle 
 | 3 | Bank soal + impor/ekspor Moodle XML | ✅ selesai |
 | 4 | Kuis, attempt, autosave, penilaian, gradebook, statistik | ✅ selesai |
 | 5 | Optimasi + load test 1.700 pengguna | ✅ selesai |
-| 6 | Hardening keamanan + dokumentasi lengkap | ⏳ |
+| 6 | Hardening keamanan + dokumentasi lengkap | ✅ selesai |
 
 ## Konsep
 
@@ -92,7 +101,9 @@ php bin/console worker             # di terminal lain
 | Perintah | Fungsi |
 |---|---|
 | `bin/console migrate` | Menerapkan migrasi di `migrations/*.sql` (idempoten) |
-| `bin/console seed [--siswa=1700]` | Mengisi data contoh (idempoten). Tiga kelas pertama mendapat 12 soal dan dua kuis contoh: latihan tanpa batas waktu dan ulangan 60 menit |
+| `bin/console seed [--siswa=1700]` | Mengisi data contoh (idempoten). Tiga kelas pertama mendapat 12 soal dan dua kuis contoh: latihan tanpa batas waktu dan ulangan 60 menit. Ditolak bila `APP_ENV=production` (kecuali `--paksa`) karena membuat akun bersandi umum |
+| `bin/console admin:create --username=… --nama="…"` | Membuat akun admin dengan sandi sementara acak (ditampilkan sekali, wajib diganti saat masuk). Dipakai untuk admin pertama di produksi |
+| `bin/console security:check` | Memeriksa kesiapan produksi: `APP_ENV`, `APP_DEBUG`, `APP_KEY`, cookie Secure, HTTPS, akun contoh bersandi bawaan, admin aktif. Exit 1 bila ada yang gagal |
 | `bin/console worker [--max-jobs=1000]` | Menjalankan worker background. Worker berhenti sendiri setelah N job agar memori bersih, jadi jalankan di bawah supervisor/systemd |
 | `bin/console queue:stats` | Menampilkan isi antrean (ready, processing, delayed, dead) |
 
@@ -166,14 +177,15 @@ pg_restore -h 127.0.0.1 -U lms -d lms_restore --no-owner backup/lms-2026-12-06.d
 
 ## Produksi (ringkas)
 
-Panduan lengkap beserta tuning PHP-FPM, Nginx, PostgreSQL, PgBouncer, dan Redis untuk 1.700 pengguna, beserta hasil load test, ada di [`docs/tuning.md`](docs/tuning.md). Pokok-pokoknya:
+Langkah pemasangan dari nol ada di [`docs/instalasi-produksi.md`](docs/instalasi-produksi.md). Tuning PHP-FPM, Nginx, PostgreSQL, PgBouncer, dan Redis untuk 1.700 pengguna, beserta hasil load test, ada di [`docs/tuning.md`](docs/tuning.md). Pokok-pokoknya:
 
 1. `APP_ENV=production`, `APP_DEBUG=false`, `SESSION_SECURE_COOKIE=true`, dan `APP_KEY` acak.
 2. `composer install --no-dev --classmap-authoritative`
 3. Nginx dengan HTTPS, gzip, dan cache aset panjang (`deploy/nginx/production.conf`). Lokasi `/_files/` dan `/_konten/` harus `internal`. `/_konten/` wajib membawa header `Content-Security-Policy: sandbox ...`, dan `/_files/` wajib meneruskan CSP dari PHP (`add_header Content-Security-Policy $upstream_http_content_security_policy always;`) plus `X-Content-Type-Options: nosniff`, karena nginx tidak meneruskan header itu setelah `X-Accel-Redirect`.
 4. PHP-FPM + OPcache (`deploy/php/www.conf`, `php.ini`, `production.ini`), PostgreSQL (`deploy/postgres/postgresql.conf`). Aplikasi menyambung ke PgBouncer (`deploy/pgbouncer/`, `DB_PORT=6432`).
-5. `bin/console worker` dijalankan oleh systemd/supervisor (selalu restart). Worker **wajib** berjalan selama ujian: worker menilai attempt dan mengirim otomatis attempt yang waktunya habis. Worker juga menjalankan konversi LibreOffice (satu konversi per proses worker, sekitar 200–300 MB RAM saat berjalan).
+5. `bin/console worker` dijalankan oleh systemd (`deploy/systemd/lms-worker.service`, selalu restart). Worker **wajib** berjalan selama ujian: worker menilai attempt dan mengirim otomatis attempt yang waktunya habis. Worker juga menjalankan konversi LibreOffice (satu konversi per proses worker, sekitar 200–300 MB RAM saat berjalan).
 6. Setiap kali deploy: `bin/console migrate`, hapus container terkompilasi `rm -rf storage/cache/di`, lalu `systemctl reload php8.3-fpm` (OPcache produksi tidak memeriksa perubahan file, lihat `deploy/php/production.ini`), dan restart worker.
+7. Admin pertama dibuat dengan `bin/console admin:create`, **bukan** `bin/console seed`. Sebelum dipakai, `bin/console security:check` harus lulus semua.
 
 ## Load test
 
