@@ -72,6 +72,17 @@ final class Console
                 $worker->run((int) ($o['max-jobs'] ?? 1000));
                 return 0;
             }],
+            'loadtest:prepare' => ['Siapkan kuis load test di UJIAN-BERSAMA (menghapus attempt lamanya)', function (): int {
+                $this->line(json_encode($this->get(\App\LoadTest\ExamFixture::class)->prepare()));
+                return 0;
+            }],
+            'loadtest:verify' => ['Periksa hasil load test: semua jawaban final tersimpan (--kuis=ID)', function (array $o): int {
+                $r = $this->get(\App\LoadTest\Verifier::class)->verify((int) ($o['kuis'] ?? 0));
+                $this->line(json_encode($r, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+                $ok = \App\LoadTest\Verifier::passed($r);
+                $this->line($ok ? 'LULUS: tidak ada jawaban yang hilang.' : 'GAGAL: ada jawaban hilang/salah atau attempt belum selesai dinilai.');
+                return $ok ? 0 : 1;
+            }],
             'queue:stats' => ['Tampilkan isi antrean', function (): int {
                 foreach ($this->get(\App\Infra\Queue::class)->stats() as $k => $v) {
                     $this->line(sprintf('%-10s %d', $k, $v));

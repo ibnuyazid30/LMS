@@ -69,7 +69,7 @@ final class QuizSeeder
         });
     }
 
-    private function question(int $category, array $form, int $teacherId): int
+    public function question(int $category, array $form, int $teacherId): int
     {
         $type = QuestionTypes::get($form['qtype']);
         $q = $type->fromForm($form);
@@ -81,7 +81,7 @@ final class QuizSeeder
         return $this->questions->create($category, $q, $teacherId);
     }
 
-    private function quiz(int $courseId, int $section, int $teacherId, array $form): int
+    public function quiz(int $courseId, int $section, int $teacherId, array $form): int
     {
         $r = QuizSettings::fromForm($form + ['max_grade' => '100', 'tab_limit' => '3', 'visible' => '1'], new \DateTimeZone(date_default_timezone_get()));
         if ($r['errors'] !== []) {
@@ -90,7 +90,7 @@ final class QuizSeeder
         return $this->quizzes->create($courseId, $section, $r['settings'], true, $teacherId);
     }
 
-    private static function mc(string $name, string $text, array $answers, bool $single = true): array
+    public static function mc(string $name, string $text, array $answers, bool $single = true): array
     {
         $rows = [];
         foreach ($answers as $t => $pct) {
