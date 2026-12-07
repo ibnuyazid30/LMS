@@ -1,0 +1,33 @@
+{% extends 'layout.twig' %}
+{% block title %}Nilai esai · {{ quiz.title }}{% endblock %}
+{% block content %}
+{% include 'quiz/_tabs.twig' %}
+<h1>{{ questionName }}</h1>
+<div class="card q-text">{{ question|raw }}</div>
+<p class="row">
+  {% if onlyPending %}<span>Menampilkan yang belum dinilai.</span> <a href="?semua=1">Tampilkan semua ({{ all }})</a>
+  {% else %}<span>Menampilkan semua jawaban.</span> <a href="?">Hanya yang belum dinilai</a>{% endif %}
+</p>
+{% if errors %}<div class="alert alert-error" role="alert">Ada nilai yang tidak valid; tidak ada yang disimpan.</div>{% endif %}
+{% if rows %}
+<form method="post" class="stack">
+  <input type="hidden" name="_csrf" value="{{ csrf }}">
+  {% for r in rows %}
+  <div class="card stack grade-row">
+    <div class="spread"><strong>{{ r.name }}</strong> <span class="muted small">{{ r.username }} · percobaan ke-{{ r.attempt_no }}{{ r.pending ? '' : ' · sudah dinilai' }}</span></div>
+    <div class="q-essay-answer">{{ r.response.answer is defined ? r.response.answer|striptags|nl2br : '(tidak dijawab)' }}</div>
+    <div class="grid grid-2">
+      <label>Nilai (0–{{ (r.maxmark + 0)|number_format(2, ',', '') }})
+        <input name="marks[{{ r.attempt_id }}]" inputmode="decimal" value="{{ old.marks[r.attempt_id] is defined ? old.marks[r.attempt_id] : (r.mark is not null and not r.pending ? (r.mark + 0)|number_format(2, ',', '') : '') }}">
+        {% if errors[r.attempt_id] is defined %}<span class="field-error">{{ errors[r.attempt_id] }}</span>{% endif %}
+      </label>
+      <label>Komentar <textarea name="comments[{{ r.attempt_id }}]" rows="2">{{ old.comments[r.attempt_id] ?? r.comment }}</textarea></label>
+    </div>
+    <a class="small" href="/attempt/{{ r.attempt_id }}/tinjau">Lihat seluruh attempt</a>
+  </div>
+  {% endfor %}
+  <p class="small muted">Nilai yang dikosongkan tidak diubah.</p>
+  <div><button class="btn btn-primary" type="submit">Simpan semua nilai</button></div>
+</form>
+{% else %}<div class="card muted">Semua jawaban sudah dinilai.</div>{% endif %}
+{% endblock %}

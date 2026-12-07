@@ -196,7 +196,8 @@ final class AttemptService
             $v = $versions[$picked[$i]] ?? throw new \DomainException('Soal di kuis tidak ditemukan.');
             $data = json_decode((string) $v['data'], true) ?: [];
             $entry = [
-                'slot' => $n + 1,
+                // slot = posisi slot di kuis (sama untuk semua siswa); urutan list = urutan tampilan.
+                'slot' => $i + 1,
                 'page' => $perPage > 0 ? intdiv($n, $perPage) : 0,
                 'maxmark' => $v['qtype'] === 'description' ? 0.0 : (float) $slots[$i]['maxmark'],
                 'question_id' => $picked[$i],

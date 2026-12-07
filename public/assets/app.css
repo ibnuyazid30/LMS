@@ -116,3 +116,8 @@ pre.debug{text-align:left;white-space:pre-wrap;font-size:12px;background:#111;co
 .q-comment{margin-top:8px;padding:8px 10px;background:var(--warn-bg);border-radius:6px}
 .q-essay-answer{white-space:normal;padding:10px;border:1px solid var(--line);border-radius:8px;background:#fafbfc}
 .q-state-correct{border-left:4px solid var(--ok)}.q-state-partial{border-left:4px solid #d4a017}.q-state-incorrect{border-left:4px solid var(--err)}.q-state-pending{border-left:4px solid var(--primary)}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--line);margin-bottom:12px}
+.tabs a{padding:8px 12px;border-radius:8px 8px 0 0;color:var(--text)}.tabs a[aria-current]{background:#fff;border:1px solid var(--line);border-bottom-color:#fff;margin-bottom:-1px;font-weight:600}
+.slot-list{padding-left:1.5em;margin:0}.slot-item{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+.slot-name{flex:1;min-width:200px}.slot-mark input{width:90px;min-height:34px;padding:4px 8px}
+.q-override{margin-top:10px}.q-override summary{cursor:pointer;color:var(--primary);font-size:.9rem}

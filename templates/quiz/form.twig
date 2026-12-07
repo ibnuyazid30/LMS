@@ -1,0 +1,81 @@
+{% extends 'layout.twig' %}
+{% block title %}{{ quiz ? 'Pengaturan kuis' : 'Kuis baru' }} · {{ app_name }}{% endblock %}
+{% macro err(errors, k) %}{% if errors[k] is defined %}<span class="field-error">{{ errors[k] }}</span>{% endif %}{% endmacro %}
+{% import _self as m %}
+{% block content %}
+{% if quiz %}{% include 'quiz/_tabs.twig' %}{% else %}<p><a href="/kelas/{{ course.id }}">‹ {{ course.name }}</a></p>{% endif %}
+<h1>{{ quiz ? 'Pengaturan kuis' : 'Kuis baru' }}</h1>
+{% if section %}<p class="muted">Topik: {{ section.title }}</p>{% endif %}
+{% if errors %}<div class="alert alert-error" role="alert">Periksa kembali isian yang ditandai.</div>{% endif %}
+<form method="post" class="stack quiz-form" action="{{ quiz ? '/kelas/' ~ course.id ~ '/kuis/' ~ quiz.id ~ '/ubah' : '/kelas/' ~ course.id ~ '/topik/' ~ section.id ~ '/kuis/baru' }}">
+  <input type="hidden" name="_csrf" value="{{ csrf }}">
+  <div class="card stack">
+    <h2 class="h-card">Umum</h2>
+    <label>Judul <input name="title" value="{{ f.title }}" required maxlength="255">{{ m.err(errors, 'title') }}</label>
+    <label>Petunjuk <span class="muted small">(HTML diperbolehkan)</span><textarea name="intro" rows="4">{{ f.intro }}</textarea></label>
+    <label class="check"><input type="checkbox" name="visible" value="1" {{ f.visible ? 'checked' }}> Tampilkan ke siswa</label>
+  </div>
+  <div class="card stack">
+    <h2 class="h-card">Waktu</h2>
+    <div class="grid grid-3">
+      <label>Dibuka <input type="datetime-local" name="time_open" value="{{ f.time_open }}">{{ m.err(errors, 'time_open') }}</label>
+      <label>Ditutup <input type="datetime-local" name="time_close" value="{{ f.time_close }}">{{ m.err(errors, 'time_close') }}</label>
+      <label>Batas waktu (menit, 0 = tanpa batas) <input type="number" min="0" max="10080" name="time_limit_min" value="{{ f.time_limit_min }}">{{ m.err(errors, 'time_limit_min') }}</label>
+    </div>
+    <p class="small muted">Waktu dihitung server. Bila waktu habis, jawaban yang tersimpan dikirim otomatis.</p>
+  </div>
+  <div class="card stack">
+    <h2 class="h-card">Penilaian</h2>
+    <div class="grid grid-3">
+      <label>Kesempatan mengerjakan (0 = tak terbatas) <input type="number" min="0" max="100" name="attempts_allowed" value="{{ f.attempts_allowed }}">{{ m.err(errors, 'attempts_allowed') }}</label>
+      <label>Metode nilai akhir <select name="grade_method">{% for v, l in methods %}<option value="{{ v }}" {{ f.grade_method == v ? 'selected' }}>{{ l }}</option>{% endfor %}</select>{{ m.err(errors, 'grade_method') }}</label>
+      <label>Nilai maksimum <input name="max_grade" inputmode="decimal" value="{{ f.max_grade }}">{{ m.err(errors, 'max_grade') }}</label>
+    </div>
+  </div>
+  <div class="card stack">
+    <h2 class="h-card">Tampilan soal</h2>
+    <div class="grid grid-3">
+      <label>Soal per halaman (0 = semua) <input type="number" min="0" max="50" name="questions_per_page" value="{{ f.questions_per_page }}">{{ m.err(errors, 'questions_per_page') }}</label>
+      <label class="check"><input type="checkbox" name="shuffle_questions" value="1" {{ f.shuffle_questions ? 'checked' }}> Acak urutan soal</label>
+      <label class="check"><input type="checkbox" name="shuffle_answers" value="1" {{ f.shuffle_answers ? 'checked' }}> Acak urutan pilihan jawaban</label>
+    </div>
+  </div>
+  <div class="card stack">
+    <h2 class="h-card">Tinjauan</h2>
+    <p class="small muted">Apa yang boleh dilihat siswa setelah mengirim jawaban.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th></th><th>Setelah dikirim (kuis masih dibuka)</th><th>Setelah kuis ditutup</th></tr></thead>
+      <tbody>
+      {% for k, l in {responses: 'Jawaban siswa', marks: 'Nilai', correct: 'Jawaban benar', feedback: 'Umpan balik'} %}
+        <tr><td>{{ l }}</td>
+          {% for when in ['after_submit', 'after_close'] %}<td><input type="checkbox" aria-label="{{ l }} {{ when == 'after_submit' ? 'setelah dikirim' : 'setelah ditutup' }}" name="review[{{ when }}][{{ k }}]" value="1" {{ f.review[when][k] ? 'checked' }}></td>{% endfor %}
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+  </div>
+  <div class="card stack">
+    <h2 class="h-card">Keamanan</h2>
+    <div class="grid grid-2">
+      <label>Kata sandi kuis <input type="password" name="password" autocomplete="new-password" placeholder="{{ f.has_password ? 'Biarkan kosong agar tidak berubah' : 'Opsional' }}"></label>
+      {% if f.has_password %}<label class="check"><input type="checkbox" name="clear_password" value="1"> Hapus kata sandi</label>{% endif %}
+    </div>
+    <label>Batasi alamat IP <span class="muted small">(mis. 192.168.1.0/24, satu per baris atau dipisah koma; kosong = tanpa batasan)</span>
+      <textarea name="ip_subnets" rows="2">{{ f.ip_subnets }}</textarea>{{ m.err(errors, 'ip_subnets') }}</label>
+    <div class="grid grid-2">
+      <label>Pindah tab/jendela <select name="tab_policy">{% for v, l in policies %}<option value="{{ v }}" {{ f.tab_policy == v ? 'selected' }}>{{ l }}</option>{% endfor %}</select>{{ m.err(errors, 'tab_policy') }}</label>
+      <label>Batas pindah tab (untuk kirim otomatis) <input type="number" min="1" max="50" name="tab_limit" value="{{ f.tab_limit }}">{{ m.err(errors, 'tab_limit') }}</label>
+    </div>
+  </div>
+  <div class="row">
+    <button class="btn btn-primary" type="submit">{{ quiz ? 'Simpan pengaturan' : 'Buat kuis' }}</button>
+    <a class="btn" href="/kelas/{{ course.id }}{{ quiz ? '/kuis/' ~ quiz.id }}">Batal</a>
+  </div>
+</form>
+{% if quiz %}
+<form method="post" action="/kelas/{{ course.id }}/kuis/{{ quiz.id }}/hapus" class="card" data-confirm="Hapus kuis ini beserta SEMUA jawaban dan nilai siswa?">
+  <input type="hidden" name="_csrf" value="{{ csrf }}">
+  <button class="btn btn-danger" type="submit">Hapus kuis</button>
+</form>
+{% endif %}
+{% endblock %}

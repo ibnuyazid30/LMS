@@ -1,0 +1,7 @@
+<p><a href="/kelas/{{ course.id }}">‹ {{ course.name }}</a> · <a href="/kelas/{{ course.id }}/kuis/{{ quiz.id }}">{{ quiz.title }}</a></p>
+<nav class="tabs" aria-label="Menu kuis">
+  {% set base = '/kelas/' ~ course.id ~ '/kuis/' ~ quiz.id %}
+  {% for key, item in {settings: ['/ubah', 'Pengaturan'], slots: ['/soal', 'Soal'], results: ['/hasil', 'Hasil'], grading: ['/penilaian', 'Penilaian esai'], stats: ['/statistik', 'Statistik']} %}
+    <a href="{{ base }}{{ item[0] }}" {{ tab|default('') == key ? 'aria-current="page"' }}>{{ item[1] }}</a>
+  {% endfor %}
+</nav>

@@ -146,6 +146,24 @@ final class AttemptServiceTest extends HttpTestCase
         self::assertSame(0, (int) $this->db->value('SELECT count(*) FROM quiz_attempts WHERE quiz_id = ?', [$quiz2]));
     }
 
+    public function test_shuffle_questions_keeps_slot_identity(): void
+    {
+        $quiz = $this->quiz(['shuffle_questions' => '1', 'questions_per_page' => '2']);
+        $ids = [];
+        for ($i = 0; $i < 6; $i++) {
+            $ids[] = $this->mcQuestion(null, "S$i");
+        }
+        $this->svc(SlotService::class)->addQuestions($quiz, $ids);
+        $layout = $this->row($this->start($quiz))['layout'];
+        foreach ($layout as $s) {
+            self::assertSame($ids[$s['slot'] - 1], $s['question_id'], 'slot = posisi slot di kuis, sama untuk semua siswa');
+        }
+        self::assertSame([0, 0, 1, 1, 2, 2], array_column($layout, 'page'), 'halaman mengikuti urutan tampilan');
+        $slots = array_column($layout, 'slot');
+        sort($slots);
+        self::assertSame([1, 2, 3, 4, 5, 6], $slots);
+    }
+
     public function test_shuffle_answers_gives_permutation(): void
     {
         $quiz = $this->quiz(['shuffle_answers' => '1']);

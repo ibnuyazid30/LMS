@@ -19,6 +19,16 @@
     {% if s.right %}<div class="q-right"><strong>Jawaban benar:</strong> {{ s.right|raw }}</div>{% endif %}
     {% if s.general %}<div class="q-feedback">{{ s.general|raw }}</div>{% endif %}
     {% if s.comment and (s.policy.marks or s.policy.feedback) %}<div class="q-comment"><strong>Komentar guru:</strong> {{ s.comment|nl2br }}</div>{% endif %}
-    {% block slot_extra %}{% endblock %}
+    {% if teacher|default(false) and s.qtype != 'description' and attempt.status != 'in_progress' %}
+      <details class="q-override">
+        <summary>Ubah nilai soal ini</summary>
+        <form method="post" action="/attempt/{{ attempt.id }}/nilai/{{ s.slot }}" class="grid grid-2">
+          <input type="hidden" name="_csrf" value="{{ csrf }}">
+          <label>Nilai (0–{{ s.maxmark|number_format(2, ',', '') }}) <input name="mark" inputmode="decimal" value="{{ s.mark is not null ? s.mark|number_format(2, ',', '') }}" required></label>
+          <label>Komentar <textarea name="comment" rows="2">{{ s.comment }}</textarea></label>
+          <div><button class="btn btn-sm" type="submit">Simpan nilai</button></div>
+        </form>
+      </details>
+    {% endif %}
   {% endif %}
 </section>

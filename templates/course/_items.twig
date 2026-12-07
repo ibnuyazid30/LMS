@@ -14,4 +14,4 @@
   </li>
 {% endfor %}
 </ul>
-{% if canManage %}<p><a class="btn btn-sm" href="/kelas/{{ course.id }}/topik/{{ s.id }}/materi/baru">+ Tambah materi</a></p>{% endif %}
+{% if canManage %}<p class="row"><a class="btn btn-sm" href="/kelas/{{ course.id }}/topik/{{ s.id }}/materi/baru">+ Tambah materi</a> <a class="btn btn-sm" href="/kelas/{{ course.id }}/topik/{{ s.id }}/kuis/baru">+ Tambah kuis</a></p>{% endif %}

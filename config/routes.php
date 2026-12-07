@@ -16,7 +16,10 @@ use App\Http\Controllers\MaterialController;
 use App\Http\Controllers\QuestionBankController;
 use App\Http\Controllers\QuestionController;
 use App\Http\Controllers\QuestionImportController;
+use App\Http\Controllers\QuizAdminController;
 use App\Http\Controllers\QuizController;
+use App\Http\Controllers\QuizResultController;
+use App\Http\Controllers\QuizSlotController;
 use App\Http\Controllers\SectionController;
 use App\Http\Middleware\AuthMiddleware;
 use App\Http\Middleware\RoleMiddleware;
@@ -62,6 +65,22 @@ return static function (App $app): void {
             // Kuis
             $k->get('/kuis/{qid:[0-9]+}', [QuizController::class, 'show']);
             $k->post('/kuis/{qid:[0-9]+}/mulai', [QuizController::class, 'start']);
+            $k->get('/topik/{sid:[0-9]+}/kuis/baru', [QuizAdminController::class, 'create']);
+            $k->post('/topik/{sid:[0-9]+}/kuis/baru', [QuizAdminController::class, 'store']);
+            $k->get('/kuis/{qid:[0-9]+}/ubah', [QuizAdminController::class, 'edit']);
+            $k->post('/kuis/{qid:[0-9]+}/ubah', [QuizAdminController::class, 'update']);
+            $k->post('/kuis/{qid:[0-9]+}/hapus', [QuizAdminController::class, 'delete']);
+            $k->get('/kuis/{qid:[0-9]+}/soal', [QuizSlotController::class, 'index']);
+            $k->post('/kuis/{qid:[0-9]+}/soal/tambah', [QuizSlotController::class, 'add']);
+            $k->post('/kuis/{qid:[0-9]+}/soal/acak', [QuizSlotController::class, 'random']);
+            $k->post('/kuis/{qid:[0-9]+}/soal/urutan', [QuizSlotController::class, 'reorder']);
+            $k->post('/kuis/{qid:[0-9]+}/soal/{slid:[0-9]+}/nilai', [QuizSlotController::class, 'maxmark']);
+            $k->post('/kuis/{qid:[0-9]+}/soal/{slid:[0-9]+}/hapus', [QuizSlotController::class, 'remove']);
+            $k->get('/kuis/{qid:[0-9]+}/hasil', [QuizResultController::class, 'results']);
+            $k->post('/kuis/{qid:[0-9]+}/attempt/{aid:[0-9]+}/hapus', [QuizResultController::class, 'deleteAttempt']);
+            $k->get('/kuis/{qid:[0-9]+}/penilaian', [QuizResultController::class, 'grading']);
+            $k->get('/kuis/{qid:[0-9]+}/penilaian/{slot:[0-9]+}', [QuizResultController::class, 'gradeSlot']);
+            $k->post('/kuis/{qid:[0-9]+}/penilaian/{slot:[0-9]+}', [QuizResultController::class, 'saveSlot']);
 
             // Bank soal (guru/admin kelas)
             $k->get('/bank-soal', [QuestionBankController::class, 'index']);
@@ -92,6 +111,7 @@ return static function (App $app): void {
             $t->post('/kirim', [AttemptController::class, 'submit']);
             $t->get('/tinjau', [AttemptController::class, 'review']);
             $t->get('/file/{vid:[0-9]+}/{area}/{file:.+}', [AttemptController::class, 'file']);
+            $t->post('/nilai/{slot:[0-9]+}', [QuizResultController::class, 'override']);
         });
 
         // Area admin

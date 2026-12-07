@@ -1,0 +1,20 @@
+{% extends 'layout.twig' %}
+{% block title %}Penilaian esai · {{ quiz.title }}{% endblock %}
+{% block content %}
+{% include 'quiz/_tabs.twig' %}
+<h1>Penilaian esai</h1>
+<div class="card">
+{% if slots %}
+  <div class="table-wrap"><table>
+    <thead><tr><th>Soal</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+    {% for s in slots %}
+      <tr><td>Soal di slot {{ s.slot }} — {{ s.name }}</td>
+        <td>{% if s.count %}<span class="badge">{{ s.count }} perlu dinilai</span>{% else %}<span class="badge badge-off">Semua sudah dinilai</span>{% endif %} <span class="muted small">dari {{ s.total }} jawaban</span></td>
+        <td><a class="btn btn-sm" href="/kelas/{{ course.id }}/kuis/{{ quiz.id }}/penilaian/{{ s.slot }}{{ s.count ? '' : '?semua=1' }}">Nilai</a></td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+{% else %}<p class="muted">Tidak ada soal esai yang sudah dikerjakan.</p>{% endif %}
+</div>
+{% endblock %}
