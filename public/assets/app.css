@@ -121,3 +121,4 @@ pre.debug{text-align:left;white-space:pre-wrap;font-size:12px;background:#111;co
 .slot-list{padding-left:1.5em;margin:0}.slot-item{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
 .slot-name{flex:1;min-width:200px}.slot-mark input{width:90px;min-height:34px;padding:4px 8px}
 .q-override{margin-top:10px}.q-override summary{cursor:pointer;color:var(--primary);font-size:.9rem}
+.gradebook td.num{text-align:right;font-variant-numeric:tabular-nums}

@@ -10,6 +10,7 @@ use App\Infra\Db;
 /**
  * Data contoh: 1 admin, 5 guru, N siswa (default 1.700), 20 rombel, 20 kelas mapel,
  * dan satu kelas "UJIAN-BERSAMA" berisi semua siswa untuk skenario ujian serentak.
+ * Tiga kelas pertama mendapat bank soal (12 soal) dan dua kuis contoh.
  * Idempoten: aman dijalankan berulang.
  */
 final class DemoSeeder
@@ -18,7 +19,12 @@ final class DemoSeeder
         'MTK' => 'Matematika', 'BIN' => 'Bahasa Indonesia', 'BIG' => 'Bahasa Inggris', 'FIS' => 'Fisika', 'BIO' => 'Biologi',
     ];
 
-    public function __construct(private Db $db, private PasswordHasher $hasher, private EnrolmentService $enrolment)
+    public function __construct(
+        private Db $db,
+        private PasswordHasher $hasher,
+        private EnrolmentService $enrolment,
+        private QuizSeeder $quizzes,
+    )
     {
     }
 
@@ -93,12 +99,16 @@ final class DemoSeeder
 
         // 20 kelas mapel, masing-masing untuk satu rombel dan satu guru.
         $subjects = array_keys(self::SUBJECTS);
+        $quizCourses = [];
         foreach ($cohortCodes as $i => $cohortCode) {
             $subject = $subjects[$i % count($subjects)];
             $code = "$subject-$cohortCode";
             $courseId = $this->upsertCourse($code, self::SUBJECTS[$subject] . ' ' . str_replace('-', ' ', $cohortCode), $year);
             $this->enrolment->enrol($courseId, $teacherIds[$i % count($teacherIds)], 'teacher');
             $this->enrolment->attachCohort($courseId, $cohortIds[$i]);
+            if ($i < 3) {
+                $quizCourses[$courseId] = $teacherIds[$i % count($teacherIds)];
+            }
         }
         // Kelas ujian bersama: semua rombel.
         $examId = $this->upsertCourse('UJIAN-BERSAMA', 'Ujian Bersama (semua siswa)', $year);
@@ -107,12 +117,17 @@ final class DemoSeeder
             $this->enrolment->attachCohort($examId, $cid);
         }
         $log('Kelas siap.');
+        foreach ($quizCourses as $courseId => $teacherId) {
+            $this->quizzes->seed($courseId, $teacherId);
+        }
+        $log('Kuis contoh siap (3 kelas pertama).');
 
         return [
             'students' => (int) $this->db->value("SELECT count(*) FROM users WHERE role = 'student'"),
             'teachers' => (int) $this->db->value("SELECT count(*) FROM users WHERE role = 'teacher'"),
             'courses' => (int) $this->db->value('SELECT count(*) FROM courses'),
             'cohorts' => (int) $this->db->value('SELECT count(*) FROM cohorts'),
+            'quizzes' => (int) $this->db->value('SELECT count(*) FROM quizzes'),
         ];
     }
 

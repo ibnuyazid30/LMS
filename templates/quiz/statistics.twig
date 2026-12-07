@@ -1,0 +1,33 @@
+{% extends 'layout.twig' %}
+{% block title %}Statistik · {{ quiz.title }}{% endblock %}
+{% block content %}
+{% include 'quiz/_tabs.twig' %}
+<h1>Statistik kuis</h1>
+{% if stats.count == 0 %}
+<div class="card muted">Belum ada attempt yang selesai dinilai.</div>
+{% else %}
+<div class="card">
+  <p>Dihitung dari attempt pertama yang selesai dinilai dari <strong>{{ stats.count }} siswa</strong>. Rata-rata nilai: <strong>{{ stats.average|number_format(1, ',', '.') }}%</strong>.</p>
+  <p class="small muted">Indeks kesukaran = rata-rata persentase skor (makin tinggi makin mudah). Daya beda = selisih skor kelompok atas dan bawah (27%); di bawah 0,20 sebaiknya soal ditinjau ulang. Daya beda butuh minimal 2 siswa.</p>
+</div>
+<div class="card">
+  <div class="table-wrap"><table>
+    <thead><tr><th>No</th><th>Soal</th><th>Dijawab</th><th>Indeks kesukaran</th><th>Daya beda</th></tr></thead>
+    <tbody>
+    {% for slot, s in stats.slots %}
+      {% set info = slots[slot] ?? null %}
+      <tr>
+        <td>{{ slot }}</td>
+        <td>{% if info and info.question_id %}{{ info.question_name }}{% elseif info %}<em>Soal acak dari "{{ info.category_name }}"</em>{% else %}<em>Slot {{ slot }}</em>{% endif %}</td>
+        <td>{{ s.count }}</td>
+        <td>{{ s.facility is null ? '–' : s.facility|number_format(1, ',', '.') }}
+          {% if s.facility is not null %}<span class="badge badge-off">{{ s.facility < 30 ? 'sukar' : (s.facility <= 70 ? 'sedang' : 'mudah') }}</span>{% endif %}</td>
+        <td>{{ s.discrimination is null ? '–' : s.discrimination|number_format(2, ',', '.') }}
+          {% if s.discrimination is not null %}<span class="badge {{ s.discrimination < 0.2 ? '' : 'badge-off' }}">{{ s.discrimination >= 0.4 ? 'sangat baik' : (s.discrimination >= 0.3 ? 'baik' : (s.discrimination >= 0.2 ? 'cukup' : 'perlu ditinjau')) }}</span>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endif %}
+{% endblock %}

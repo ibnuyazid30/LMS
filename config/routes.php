@@ -19,6 +19,7 @@ use App\Http\Controllers\QuestionImportController;
 use App\Http\Controllers\QuizAdminController;
 use App\Http\Controllers\QuizController;
 use App\Http\Controllers\QuizResultController;
+use App\Http\Controllers\GradebookController;
 use App\Http\Controllers\QuizSlotController;
 use App\Http\Controllers\SectionController;
 use App\Http\Middleware\AuthMiddleware;
@@ -81,6 +82,9 @@ return static function (App $app): void {
             $k->get('/kuis/{qid:[0-9]+}/penilaian', [QuizResultController::class, 'grading']);
             $k->get('/kuis/{qid:[0-9]+}/penilaian/{slot:[0-9]+}', [QuizResultController::class, 'gradeSlot']);
             $k->post('/kuis/{qid:[0-9]+}/penilaian/{slot:[0-9]+}', [QuizResultController::class, 'saveSlot']);
+            $k->get('/kuis/{qid:[0-9]+}/statistik', [GradebookController::class, 'statistics']);
+            $k->get('/nilai', [GradebookController::class, 'index']);
+            $k->get('/nilai/ekspor', [GradebookController::class, 'export']);
 
             // Bank soal (guru/admin kelas)
             $k->get('/bank-soal', [QuestionBankController::class, 'index']);

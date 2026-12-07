@@ -12,7 +12,7 @@ LMS ringan untuk sekolah: kelas, materi, dan kuis yang kompatibel dengan Moodle 
 | 1 | Auth, peran, pengguna, rombel, kelas, enrol, impor CSV, seeder | ✅ selesai |
 | 2 | Materi (HTML/ZIP, PPT, DOC, PDF) | ✅ selesai |
 | 3 | Bank soal + impor/ekspor Moodle XML | ✅ selesai |
-| 4 | Kuis, attempt, autosave, penilaian, gradebook | ⏳ |
+| 4 | Kuis, attempt, autosave, penilaian, gradebook, statistik | ✅ selesai |
 | 5 | Optimasi + load test 1.700 pengguna | ⏳ |
 | 6 | Hardening keamanan + dokumentasi lengkap | ⏳ |
 
@@ -34,11 +34,25 @@ LMS ringan untuk sekolah: kelas, materi, dan kuis yang kompatibel dengan Moodle 
 Tombol **Bank soal** di halaman kelas (hanya guru/admin kelas itu). Setiap kelas punya satu kategori teratas ("Default untuk …") dan kategori bertingkat di bawahnya. Menghapus kategori memindahkan soal dan subkategorinya ke kategori induk.
 
 - **Tipe soal:** pilihan ganda (satu/lebih dari satu jawaban), benar/salah, isian singkat (wildcard `*`), numerik (toleransi, satuan, koma desimal), menjodohkan, esai, deskripsi, cloze (isian rumpang, sintaks Moodle `{1:SHORTANSWER:=...}`).
-- **Versi:** setiap perubahan disimpan sebagai versi baru; versi lama tetap ada dan bisa dilihat di halaman pratinjau. Kelak percobaan kuis merujuk versi yang dipakai saat itu.
+- **Versi:** setiap perubahan disimpan sebagai versi baru; versi lama tetap ada dan bisa dilihat di halaman pratinjau. Attempt kuis merujuk versi yang dipakai saat dimulai.
 - **Keamanan teks:** semua teks HTML dibersihkan dengan HTML Purifier saat disimpan (skrip, atribut `on*`, dan URL `javascript:` dibuang). File soal (gambar) disajikan setelah cek hak akses dengan `Content-Security-Policy: sandbox`; file selain gambar raster selalu diunduh, tidak dirender.
 - **Impor Moodle XML** (`Bank soal → Impor Moodle XML`): diproses worker. File divalidasi utuh dulu; XML rusak, berisi DOCTYPE/entitas (XXE, billion laughs), atau bukan `<quiz>` ditolak tanpa ada soal yang tersimpan. Dibaca streaming soal demi soal (aman untuk file besar). Didukung: semua tag soal tipe di atas, fraction desimal/negatif, kategori (`$course$/top/...`, dibuat sebagai subkategori dari kategori tujuan; impor ulang tidak menggandakan kategori), gambar base64 + `@@PLUGINFILE@@`, petunjuk, tag, semua varian cloze. Tipe lain (calculated, random, ddwtos, …) dilewati dan dicantumkan di laporan beserta alasannya.
 - **Ekspor Moodle XML** (`Ekspor kategori ini`): kategori terpilih (opsional beserta subkategorinya), lengkap dengan gambar. File ekspor bisa diimpor kembali ke Moodle atau ke kelas lain di LMS ini dengan hasil identik.
 - Batas ukuran file impor mengikuti `UPLOAD_MAX_MB` (dan `upload_max_filesize`/`post_max_size` PHP).
+
+### Kuis
+
+Guru menambah kuis dari halaman kelas (**+ Tambah kuis** di bawah topik). Halaman kuis punya tab **Pengaturan · Soal · Hasil · Penilaian esai · Statistik**.
+
+- **Pengaturan:** waktu buka/tutup, batas waktu (menit), jumlah kesempatan, metode nilai akhir (tertinggi, rata-rata, pertama, terakhir), nilai maksimum, soal per halaman, acak urutan soal dan pilihan jawaban, apa yang boleh dilihat siswa di tinjauan (jawaban, nilai, kunci, umpan balik; terpisah untuk "setelah dikirim" dan "setelah kuis ditutup"), kata sandi kuis, batasan IP/subnet, dan kebijakan pindah tab.
+- **Soal:** ambil dari bank soal kelas, atau tambah *soal acak* dari suatu kategori (setiap siswa mendapat soal berbeda, tanpa soal kembar dalam satu attempt). Urutan diatur dengan drag & drop, bobot per soal bisa diubah. Begitu ada siswa yang mengerjakan, susunan soal dikunci.
+- **Mengerjakan:** saat attempt dimulai, susunan soal (versi soal, urutan acak, pembagian halaman) dibekukan. Mengubah soal di bank sesudahnya tidak memengaruhi attempt yang sedang berjalan. Batas waktu dihitung server: `min(mulai + batas waktu, waktu tutup)`. Jawaban yang tiba sampai 15 detik setelah batas masih diterima (latensi jaringan).
+- **Autosave:** jawaban disimpan ke browser (localStorage) setiap kali berubah dan dikirim ke server setiap 30 detik, saat pindah halaman, dan saat tab ditutup. Setiap jawaban membawa nomor urut (`seq`), jadi jawaban lama dari tab lain atau dari kiriman ulang tidak pernah menimpa jawaban yang lebih baru. Saat koneksi putus, siswa melihat peringatan; jawaban tetap aman di browser dan dikirim ulang otomatis.
+- **Pindah tab/jendela:** `off` (tidak dicatat), `log` (dicatat untuk guru), `warn` (dicatat + peringatan ke siswa), `autosubmit` (dikirim otomatis setelah N kali). Jumlahnya tampil di halaman Hasil. Ini deteksi di browser, bukan pengawasan ujian yang tidak bisa diakali.
+- **Penilaian:** soal objektif dinilai otomatis oleh worker setelah dikirim. Esai dinilai guru di **Penilaian esai** per soal (banyak siswa sekaligus). Nilai soal mana pun bisa diubah dari halaman tinjauan attempt. Setiap penilaian manual, perubahan nilai, dan penghapusan attempt dicatat di log audit. Nilai akhir = `max(0, skor) / skor maksimum × nilai maksimum`, lalu digabung menurut metode nilai akhir.
+- **Buku nilai:** tombol **Nilai** di halaman kelas. Guru melihat semua siswa × semua kuis dan bisa mengunduh Excel (`.xlsx`) atau CSV (UTF-8 dengan BOM, desimal titik). Siswa hanya melihat nilainya sendiri, dan hanya untuk kuis yang tinjauannya mengizinkan "Nilai".
+- **Statistik:** indeks kesukaran (rata-rata persentase skor) dan daya beda (kelompok atas − bawah 27%) per soal, dihitung dari attempt pertama yang sudah dinilai per siswa.
+- **Worker wajib berjalan.** Worker menilai attempt yang dikirim dan mengirim otomatis attempt yang waktunya habis (cek Redis tiap 5 detik, sapu database tiap menit). Tanpa worker, attempt yang kehabisan waktu baru difinalisasi saat siswa membuka kuis lagi, dan nilai belum muncul.
 
 ## Instalasi lokal (Docker)
 
@@ -78,7 +92,7 @@ php bin/console worker             # di terminal lain
 | Perintah | Fungsi |
 |---|---|
 | `bin/console migrate` | Menerapkan migrasi di `migrations/*.sql` (idempoten) |
-| `bin/console seed [--siswa=1700]` | Mengisi data contoh (idempoten) |
+| `bin/console seed [--siswa=1700]` | Mengisi data contoh (idempoten). Tiga kelas pertama mendapat 12 soal dan dua kuis contoh: latihan tanpa batas waktu dan ulangan 60 menit |
 | `bin/console worker [--max-jobs=1000]` | Menjalankan worker background. Worker berhenti sendiri setelah N job agar memori bersih, jadi jalankan di bawah supervisor/systemd |
 | `bin/console queue:stats` | Menampilkan isi antrean (ready, processing, delayed, dead) |
 
@@ -158,7 +172,7 @@ Panduan lengkap beserta tuning PHP-FPM, Nginx, PostgreSQL, dan Redis untuk 1.700
 2. `composer install --no-dev --classmap-authoritative`
 3. Nginx dengan HTTPS, gzip, dan cache aset panjang (lihat `deploy/nginx/`). Lokasi `/_files/` dan `/_konten/` harus `internal`. `/_konten/` wajib membawa header `Content-Security-Policy: sandbox ...`, dan `/_files/` wajib meneruskan CSP dari PHP (`add_header Content-Security-Policy $upstream_http_content_security_policy always;`) plus `X-Content-Type-Options: nosniff`, karena nginx tidak meneruskan header itu setelah `X-Accel-Redirect`.
 4. PHP-FPM + OPcache (`deploy/php/`). Aplikasi menyambung ke PgBouncer (`deploy/pgbouncer/`).
-5. `bin/console worker` dijalankan oleh systemd/supervisor (selalu restart). Worker juga menjalankan konversi LibreOffice (satu konversi per proses worker, sekitar 200–300 MB RAM saat berjalan).
+5. `bin/console worker` dijalankan oleh systemd/supervisor (selalu restart). Worker **wajib** berjalan selama ujian: worker menilai attempt dan mengirim otomatis attempt yang waktunya habis. Worker juga menjalankan konversi LibreOffice (satu konversi per proses worker, sekitar 200–300 MB RAM saat berjalan).
 6. `bin/console migrate` setiap kali deploy.
 
 ## Struktur folder

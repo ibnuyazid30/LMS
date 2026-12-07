@@ -6,12 +6,13 @@
     <h1>{{ course.name }}</h1>
     <p class="muted small">{{ course.code }}{% if course.academic_year %} · {{ course.academic_year }}{% endif %}</p>
   </div>
-  {% if canManage %}
   <div class="row">
+    <a class="btn" href="/kelas/{{ course.id }}/nilai">{{ canManage ? 'Nilai' : 'Nilai saya' }}</a>
+    {% if canManage %}
     <a class="btn" href="/kelas/{{ course.id }}/bank-soal">Bank soal</a>
     <a class="btn" href="/kelas/{{ course.id }}/anggota">Anggota</a>
+    {% endif %}
   </div>
-  {% endif %}
 </div>
 {% if course.description %}<div class="card">{{ course.description|nl2br }}</div>{% endif %}
 
