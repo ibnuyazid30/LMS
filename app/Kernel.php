@@ -44,12 +44,16 @@ final class Kernel
         $builder = new ContainerBuilder();
         $builder->useAutowiring(true);
         if (!$config->bool('APP_DEBUG', false) && !$config->isTesting() && $overrides === []) {
-            $builder->enableCompilation($config->path('storage/cache/di'));
+            // Dikompilasi sekali ke file PHP. Hapus folder ini setiap deploy (lihat README).
+            $builder->enableCompilation($config->path((string) $config->get('DI_CACHE_PATH', 'storage/cache/di')));
         }
-        $builder->addDefinitions((require $config->path('config/container.php'))($config));
+        $builder->addDefinitions((require $config->path('config/container.php'))());
         if ($overrides) {
             $builder->addDefinitions($overrides);
         }
-        return $builder->build();
+        $container = $builder->build();
+        // Objek tidak bisa dikompilasi: pasang Config setelah build (selalu instance yang sama).
+        $container->set(Config::class, $config);
+        return $container;
     }
 }
