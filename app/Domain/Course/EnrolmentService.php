@@ -60,6 +60,11 @@ final class EnrolmentService
         });
     }
 
+    public function isCohortAttached(int $courseId, int $cohortId): bool
+    {
+        return (bool) $this->db->value('SELECT 1 FROM course_cohorts WHERE course_id = ? AND cohort_id = ?', [$courseId, $cohortId]);
+    }
+
     public function detachCohort(int $courseId, int $cohortId): void
     {
         $this->db->tx(function (Db $db) use ($courseId, $cohortId) {

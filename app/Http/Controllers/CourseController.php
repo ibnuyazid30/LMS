@@ -105,6 +105,7 @@ final class CourseController extends Controller
     public function detachCohort(Request $request, Response $response, array $args): Response
     {
         $course = $this->guard->manage($request, (int) $args['id']);
+        $this->notFoundUnless($this->enrolment->isCohortAttached((int) $course['id'], (int) $args['cid']), $request);
         $this->enrolment->detachCohort((int) $course['id'], (int) $args['cid']);
         $this->audit->log((int) $this->user($request)['id'], 'course.detach_cohort', 'course', (int) $course['id'], ['cohort_id' => (int) $args['cid']]);
         $this->session->flash('success', 'Rombel dilepas dari kelas.');
