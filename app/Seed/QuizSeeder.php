@@ -52,14 +52,14 @@ final class QuizSeeder
             $all = ['responses' => '1', 'marks' => '1', 'correct' => '1', 'feedback' => '1'];
             $practice = $this->quiz($courseId, $section, $teacherId, [
                 'title' => self::PRACTICE, 'intro' => '<p>Latihan bebas: boleh dikerjakan berulang, nilai tertinggi dipakai.</p>',
-                'time_limit_min' => '0', 'attempts_allowed' => '0', 'grade_method' => 'highest', 'questions_per_page' => '0',
+                'time_limit_min' => '0', 'attempts_allowed' => '0', 'grade_method' => 'highest', 'questions_per_page' => '1',
                 'shuffle_answers' => '1', 'tab_policy' => 'log', 'review' => ['after_submit' => $all, 'after_close' => $all],
             ]);
             $this->slots->addQuestions($practice, [$ids['mc1'], $ids['mc2'], $ids['tf1'], $ids['sa'], $ids['num']]);
 
             $exam60 = $this->quiz($courseId, $section, $teacherId, [
                 'title' => self::EXAM, 'intro' => '<p>Kerjakan dengan jujur. Waktu 60 menit; jawaban tersimpan otomatis.</p>',
-                'time_limit_min' => '60', 'attempts_allowed' => '1', 'grade_method' => 'highest', 'questions_per_page' => '5',
+                'time_limit_min' => '60', 'attempts_allowed' => '1', 'grade_method' => 'highest', 'questions_per_page' => '1',
                 'shuffle_questions' => '1', 'shuffle_answers' => '1', 'tab_policy' => 'warn',
                 'review' => ['after_submit' => ['marks' => '1'], 'after_close' => $all],
             ]);

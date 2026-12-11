@@ -50,7 +50,7 @@ Menu kelas → **Bank soal**. Soal dikelompokkan per **kategori**, misalnya per 
 | Kesempatan mengerjakan | Berapa kali siswa boleh mengerjakan. |
 | Metode nilai akhir | Nilai tertinggi, Rata-rata, Percobaan pertama, atau Percobaan terakhir. |
 | Nilai maksimum | Skala nilai kuis, misalnya 100. |
-| Soal per halaman | Misalnya 5. Siswa berpindah halaman dengan **Berikutnya ›**. |
+| Soal per halaman | Bawaan **1**: satu soal per halaman, seperti CBT. Siswa berpindah soal dengan **Berikutnya ›** atau lewat nomor soal. Isi 0 untuk menampilkan semua soal di satu halaman. |
 | Acak urutan soal / Acak urutan pilihan jawaban | Urutan berbeda untuk setiap siswa. |
 | Tinjauan | Apa yang boleh dilihat siswa (jawabannya, nilai, jawaban benar, umpan balik), **Setelah dikirim** dan/atau **Setelah kuis ditutup**. Untuk ujian, biasanya jawaban benar hanya ditampilkan setelah kuis ditutup. |
 | Kata sandi kuis | Diumumkan pengawas saat ujian dimulai. |

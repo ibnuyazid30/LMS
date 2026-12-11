@@ -69,10 +69,14 @@ final class DemoSeederTest extends HttpTestCase
         self::assertSame(3600, (int) $quizzes[1]['time_limit_sec']);
         self::assertSame(3, (int) $this->db->value('SELECT count(*) FROM quiz_slots WHERE quiz_id = ? AND random_category_id IS NOT NULL', [$quizzes[1]['id']]));
         self::assertSame(2, (int) $this->db->value('SELECT count(*) FROM course_items WHERE course_id = ? AND quiz_id IS NOT NULL', [$course]));
+        self::assertSame([1], array_map('intval', array_column($this->db->all('SELECT DISTINCT questions_per_page FROM quizzes'), 'questions_per_page')),
+            'kuis contoh menampilkan satu soal per halaman');
 
         // kuis contoh bisa langsung dikerjakan siswa kelas tersebut
         $student = (int) $this->db->value("SELECT user_id FROM course_members WHERE course_id = ? AND role = 'student' LIMIT 1", [$course]);
         $aid = $this->app->getContainer()->get(\App\Domain\Quiz\AttemptService::class)->start((int) $quizzes[1]['id'], $student, '127.0.0.1', true);
-        self::assertCount(10, json_decode((string) $this->db->value('SELECT layout FROM quiz_attempts WHERE id = ?', [$aid]), true));
+        $layout = json_decode((string) $this->db->value('SELECT layout FROM quiz_attempts WHERE id = ?', [$aid]), true);
+        self::assertCount(10, $layout);
+        self::assertSame(range(0, 9), array_column($layout, 'page'), 'setiap soal di halamannya sendiri');
     }
 }
