@@ -1,0 +1,10 @@
+<div class="row q-numeric">
+  <label>Jawaban <input type="text" inputmode="decimal" name="{{ s.name }}[answer]" value="{{ s.value }}" maxlength="255" autocomplete="off" {{ s.disabled ? 'disabled' }}></label>
+  {% if s.units and s.showunits in [1, 2] %}
+    <label>Satuan <select name="{{ s.name }}[unit]" {{ s.disabled ? 'disabled' }}><option value=""></option>
+      {% for u in s.units %}<option value="{{ u }}" {{ s.unit == u ? 'selected' }}>{{ u }}</option>{% endfor %}</select></label>
+  {% elseif s.units and s.showunits == 0 %}
+    <label>Satuan <input type="text" name="{{ s.name }}[unit]" value="{{ s.unit }}" maxlength="50" autocomplete="off" {{ s.disabled ? 'disabled' }}></label>
+  {% endif %}
+</div>
+{% if s.review and s.choice_feedback %}<div class="q-feedback">{{ s.choice_feedback|raw }}</div>{% endif %}

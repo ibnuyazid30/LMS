@@ -1,0 +1,21 @@
+<div id="job-status" {% if job.status in ['queued', 'running'] %}hx-get="/admin/impor/{{ job.id }}" hx-trigger="every 2s" hx-swap="outerHTML"{% endif %}>
+  <p>Status: {% include 'admin/import/_badge.twig' with {status: job.status} %}
+    {% if job.status == 'running' %}<span class="muted">· {{ job.progress }} baris diproses</span>{% endif %}</p>
+  {% if job.status == 'failed' %}<div class="alert alert-error">{{ job.error }}</div>{% endif %}
+  {% if job.report %}
+    <div class="grid grid-3">
+      <div class="card"><div class="muted small">Total baris</div><strong>{{ job.report.total }}</strong></div>
+      <div class="card"><div class="muted small">Dibuat / diperbarui</div><strong>{{ job.report.created }} / {{ job.report.updated }}</strong></div>
+      <div class="card"><div class="muted small">Gagal</div><strong>{{ job.report.failed|length }}</strong></div>
+    </div>
+    {% if job.report.failed %}
+      <p><a class="btn btn-sm" href="/admin/impor/{{ job.id }}/gagal.csv">Unduh daftar baris gagal (CSV)</a></p>
+      <div class="table-wrap card"><table>
+        <thead><tr><th>Baris</th><th>Username</th><th>Kesalahan</th></tr></thead>
+        <tbody>{% for f in job.report.failed|slice(0, 200) %}
+          <tr><td>{{ f.line }}</td><td>{{ f.username ?: '-' }}</td><td>{{ f.errors|join('; ') }}</td></tr>
+        {% endfor %}</tbody>
+      </table>{% if job.report.failed|length > 200 %}<p class="muted small">Menampilkan 200 pertama; unduh CSV untuk semua.</p>{% endif %}</div>
+    {% endif %}
+  {% endif %}
+</div>

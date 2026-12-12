@@ -1,0 +1,7 @@
+<fieldset class="q-options">
+  <legend class="sr-only">Pilih Benar atau Salah</legend>
+  {% for v, l in {true: 'Benar', false: 'Salah'} %}
+    <label class="q-option"><input type="radio" name="{{ s.name }}[answer]" value="{{ v }}" {{ s.value == v ? 'checked' }} {{ s.disabled ? 'disabled' }}> {{ l }}</label>
+  {% endfor %}
+  {% if s.review and s.choice_feedback %}<div class="q-feedback">{{ s.choice_feedback|raw }}</div>{% endif %}
+</fieldset>

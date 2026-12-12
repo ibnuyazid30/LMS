@@ -1,0 +1,24 @@
+{% extends 'layout.twig' %}
+{% block title %}Laporan · {{ m.title }} · {{ app_name }}{% endblock %}
+{% block content %}
+<p><a href="/kelas/{{ course.id }}/materi/{{ m.id }}">‹ {{ m.title }}</a></p>
+<h1>Laporan paket SCORM</h1>
+<p class="small muted">{{ m.title }} · SCORM {{ m.scorm_version }}. Nilai = nilai tertinggi yang pernah dilaporkan paket (0–100). Lama belajar dihitung dari sesi yang ditutup dengan benar oleh paket.</p>
+{% if counts %}
+<p class="row small">{% for label, n in counts %}<span class="badge">{{ label }}: {{ n }}</span> {% endfor %}</p>
+{% endif %}
+<div class="card">
+  <div class="table-wrap"><table>
+    <thead><tr><th>Siswa</th><th>Status</th><th class="num">Nilai</th><th class="num">Lama belajar</th><th>Terakhir</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr><td>{{ r.name }} <span class="muted small">{{ r.username }}</span></td>
+        <td>{{ r.label }}</td>
+        <td class="num">{{ r.best_grade is null ? '–' : r.best_grade|number_format(2, ',', '.') }}</td>
+        <td class="num">{{ r.time }}</td>
+        <td class="small muted">{{ r.updated_at ? r.updated_at|tgl : '–' }}</td></tr>
+    {% else %}<tr><td colspan="5" class="muted">Belum ada siswa di kelas ini.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endblock %}

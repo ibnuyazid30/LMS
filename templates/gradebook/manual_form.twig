@@ -1,0 +1,20 @@
+{% extends 'layout.twig' %}
+{% block title %}{{ item ? 'Ubah kolom nilai' : 'Kolom nilai manual' }} · {{ course.name }}{% endblock %}
+{% block content %}
+<p><a href="/kelas/{{ course.id }}/nilai{{ item ? '/kolom/' ~ item.id : '' }}">‹ {{ item ? item.title : 'Buku nilai' }}</a></p>
+<h1>{{ item ? 'Ubah kolom nilai' : 'Kolom nilai manual baru' }}</h1>
+<p class="small muted">Untuk nilai dari luar LMS: tugas offline, praktik, ujian kertas. Kolom ini ikut dihitung ke nilai akhir sesuai bobotnya.</p>
+<form method="post" action="/kelas/{{ course.id }}/nilai/kolom/{{ item ? item.id ~ '/ubah' : 'baru' }}" class="card stack">
+  <input type="hidden" name="_csrf" value="{{ csrf }}">
+  {% if error %}<p class="field-error">{{ error }}</p>{% endif %}
+  <label>Judul kolom <input type="text" name="title" value="{{ form.title }}" maxlength="200" required></label>
+  <label>Nilai maksimal <input type="text" inputmode="decimal" name="max_grade" value="{{ form.max_grade }}" size="6"></label>
+  <button class="btn btn-primary" type="submit">Simpan</button>
+</form>
+{% if item %}
+<form method="post" action="/kelas/{{ course.id }}/nilai/kolom/{{ item.id }}/hapus" class="card" data-confirm="Hapus kolom {{ item.title }} beserta semua nilainya?">
+  <input type="hidden" name="_csrf" value="{{ csrf }}">
+  <button class="btn btn-danger" type="submit">Hapus kolom</button>
+</form>
+{% endif %}
+{% endblock %}

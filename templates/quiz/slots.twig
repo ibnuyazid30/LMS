@@ -1,0 +1,75 @@
+{% extends 'layout.twig' %}
+{% block title %}Soal · {{ quiz.title }}{% endblock %}
+{% block content %}
+{% include 'quiz/_tabs.twig' %}
+<h1>Soal kuis</h1>
+{% if locked %}<div class="alert alert-info">Kuis sudah dikerjakan siswa; susunan soal tidak bisa diubah.</div>{% endif %}
+<div class="card">
+  <div class="spread"><h2 class="h-card">{{ slots|length }} soal · total bobot {{ total|number_format(2, ',', '.') }}</h2></div>
+  {% if slots %}
+  <ol class="slot-list" {% if not locked %}data-sortable data-url="/kelas/{{ course.id }}/kuis/{{ quiz.id }}/soal/urutan"{% endif %}>
+  {% for s in slots %}
+    <li class="slot-item" data-id="{{ s.id }}">
+      {% if not locked %}<span class="drag-handle" title="Geser untuk mengurutkan">⋮⋮</span>{% endif %}
+      <span class="slot-name">{% if s.question_id %}{{ s.question_name }} <span class="badge badge-off">{{ types[s.qtype]|default(s.qtype) }}</span>
+        {% else %}<em>Soal acak dari "{{ s.category_name }}"{{ s.random_include_sub ? ' (+ subkategori)' }}</em>{% endif %}</span>
+      <form method="post" action="/kelas/{{ course.id }}/kuis/{{ quiz.id }}/soal/{{ s.id }}/nilai" class="row slot-mark">
+        <input type="hidden" name="_csrf" value="{{ csrf }}">
+        <label class="sr-only" for="mark-{{ s.id }}">Bobot</label>
+        <input id="mark-{{ s.id }}" name="maxmark" inputmode="decimal" value="{{ (s.maxmark + 0)|number_format(2, ',', '') }}" {{ locked ? 'disabled' }}>
+        {% if not locked %}<button class="btn btn-sm" type="submit">Simpan</button>{% endif %}
+      </form>
+      {% if not locked %}
+      <form method="post" action="/kelas/{{ course.id }}/kuis/{{ quiz.id }}/soal/{{ s.id }}/hapus" class="inline">
+        <input type="hidden" name="_csrf" value="{{ csrf }}"><button class="btn btn-sm btn-danger" type="submit" aria-label="Keluarkan soal">✕</button>
+      </form>
+      {% endif %}
+    </li>
+  {% endfor %}
+  </ol>
+  {% else %}<p class="muted">Belum ada soal. Tambahkan dari bank soal di bawah.</p>{% endif %}
+</div>
+
+{% if not locked %}
+<div class="card stack">
+  <h2 class="h-card">Tambah soal acak</h2>
+  <form method="post" action="/kelas/{{ course.id }}/kuis/{{ quiz.id }}/soal/acak" class="grid grid-3">
+    <input type="hidden" name="_csrf" value="{{ csrf }}">
+    <label>Kategori <select name="category_id">{% include 'question/_category_options.twig' with {tree: tree, selected: filter.category_id} %}</select></label>
+    <label>Jumlah soal <input type="number" name="count" min="1" max="100" value="1"></label>
+    <label>Bobot per soal <input name="maxmark" inputmode="decimal" value="1"></label>
+    <label class="check"><input type="checkbox" name="sub" value="1"> Termasuk subkategori</label>
+    <div><button class="btn" type="submit">Tambah soal acak</button></div>
+  </form>
+  <p class="small muted">Setiap siswa mendapat soal berbeda dari kategori ini (soal tersembunyi tidak dipakai).</p>
+</div>
+
+<div class="card stack">
+  <h2 class="h-card">Tambah dari bank soal</h2>
+  <form method="get" class="row">
+    <label>Kategori <select name="kategori">{% include 'question/_category_options.twig' with {tree: tree, selected: filter.category_id} %}</select></label>
+    <label class="check"><input type="checkbox" name="sub" value="1" {{ filter.sub ? 'checked' }}> Subkategori</label>
+    <label>Cari <input name="q" value="{{ filter.q }}"></label>
+    <button class="btn" type="submit">Tampilkan</button>
+  </form>
+  <form method="post" action="/kelas/{{ course.id }}/kuis/{{ quiz.id }}/soal/tambah">
+    <input type="hidden" name="_csrf" value="{{ csrf }}">
+    <div class="table-wrap"><table>
+      <thead><tr><th><span class="sr-only">Pilih</span></th><th>Nama soal</th><th>Tipe</th><th>Kategori</th></tr></thead>
+      <tbody>
+      {% for q in result.items %}
+        <tr>
+          <td>{% if q.id in used %}<span class="muted small">di kuis</span>{% else %}<input type="checkbox" name="ids[]" value="{{ q.id }}" aria-label="Pilih {{ q.name }}">{% endif %}</td>
+          <td>{{ q.name }}{% if q.hidden %} <span class="badge badge-off">Tersembunyi</span>{% endif %}</td>
+          <td>{{ types[q.qtype]|default(q.qtype) }}</td><td>{{ q.category_name }}</td>
+        </tr>
+      {% else %}<tr><td colspan="4" class="muted">Tidak ada soal di kategori ini.</td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+    {% include 'partials/pagination.twig' %}
+    <p><button class="btn btn-primary" type="submit">Tambahkan soal terpilih</button></p>
+  </form>
+</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}{% if not locked %}<script src="/assets/vendor/Sortable.min.js?v={{ asset_version }}" defer></script>{% endif %}{% endblock %}

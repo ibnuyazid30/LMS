@@ -1,0 +1,26 @@
+{% extends 'layout.twig' %}
+{% block title %}Nilai saya · {{ course.name }}{% endblock %}
+{% block content %}
+<p><a href="/kelas/{{ course.id }}">‹ {{ course.name }}</a></p>
+<h1>Nilai saya</h1>
+{% if final %}
+<div class="card">
+  <p>Nilai akhir: <strong>{{ final.grade is null ? '–' : final.grade|number_format(2, ',', '.') }}</strong>
+    {% if final.remark %}· <strong>{{ final.remark }}</strong>{% endif %} <span class="muted small">(KKM {{ final.kkm_label }})</span></p>
+  <p class="small muted">Rata-rata berbobot dari nilai di bawah dan nilai lain yang diatur guru. Bisa berubah selama masih ada nilai yang belum masuk.</p>
+</div>
+{% endif %}
+<div class="card">
+  <div class="table-wrap"><table>
+    <thead><tr><th>Aktivitas</th><th>Nilai</th></tr></thead>
+    <tbody>
+    {% for i in items %}
+      <tr><td>{% if i.type == 'manual' %}{{ i.title }}{% else %}<a href="/kelas/{{ course.id }}/{{ i.type == 'scorm' ? 'materi' : 'kuis' }}/{{ i.id }}">{{ i.title }}</a>{% endif %}</td>
+        <td>{% if i.grade is not null %}<strong>{{ i.grade|number_format(2, ',', '.') }}</strong> <span class="muted small">/ {{ i.max_grade|number_format(2, ',', '.') }}</span>
+          {% elseif i.graded %}<span class="muted">Nilai belum ditampilkan guru</span>
+          {% else %}<span class="muted">–</span>{% endif %}</td></tr>
+    {% else %}<tr><td colspan="2" class="muted">Belum ada kuis atau paket SCORM.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endblock %}

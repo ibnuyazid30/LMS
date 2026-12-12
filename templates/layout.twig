@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="csrf-token" content="{{ csrf|default('') }}">
+<title>{% block title %}{{ app_name }}{% endblock %}</title>
+<link rel="stylesheet" href="/assets/app.css?v={{ asset_version }}">
+{% block head %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+{% if user|default(null) %}
+<header class="topbar">
+  <a class="brand" href="/">{{ app_name }}</a>
+  <button class="menu-toggle" type="button" aria-controls="nav" aria-expanded="false" data-toggle-nav>Menu</button>
+  <nav id="nav" class="nav">
+    <a href="/">Beranda</a>
+    {% if user.role == 'admin' %}
+      <a href="/admin/pengguna">Pengguna</a>
+      <a href="/admin/rombel">Rombel</a>
+      <a href="/admin/kelas">Kelas</a>
+      <a href="/admin/impor">Impor</a>
+    {% endif %}
+    <a href="/akun/password">Ganti password</a>
+    <form method="post" action="/logout" class="inline">
+      <input type="hidden" name="_csrf" value="{{ csrf }}">
+      <button type="submit" class="link">Keluar ({{ user.username }})</button>
+    </form>
+  </nav>
+</header>
+{% endif %}
+<main class="container">
+  {% for f in flashes|default([]) %}
+    <div class="alert alert-{{ f.type }}" role="status">{{ f.message }}</div>
+  {% endfor %}
+  {% block content %}{% endblock %}
+</main>
+<script src="/assets/vendor/htmx.min.js?v={{ asset_version }}" defer></script>
+<script src="/assets/app.js?v={{ asset_version }}" defer></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

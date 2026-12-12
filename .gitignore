@@ -1,0 +1,10 @@
+/vendor/
+/.env
+/storage/app/*
+/storage/cache/*
+!/storage/app/.gitkeep
+!/storage/cache/.gitkeep
+/.phpunit.cache/
+/.superpowers/
+/loadtest/results/*.json
+/dump.rdb

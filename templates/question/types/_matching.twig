@@ -1,0 +1,16 @@
+{% import 'question/_macros.twig' as m %}
+<div class="card stack">
+  <label class="check"><input type="checkbox" name="shuffleanswers" value="1" {{ f.shuffleanswers|default(false) ? 'checked' }}> Acak urutan</label>
+  <p class="muted small">Minimal 2 pasangan dan 3 jawaban. Kosongkan pertanyaan untuk menambah jawaban pengecoh.</p>
+  {% if errors.subquestions is defined %}<span class="field-error">{{ errors.subquestions }}</span>{% endif %}
+  {% for i, s in f.sub %}
+  <fieldset class="answer-row">
+    <legend>Pasangan {{ i + 1 }}</legend>
+    <div class="answer-grid">
+      <label>Pertanyaan <textarea name="sub[{{ i }}][text]" rows="2">{{ s.text|default('') }}</textarea></label>
+      <label>Jawaban <input name="sub[{{ i }}][answer]" value="{{ s.answer|default('') }}"></label>
+    </div>
+  </fieldset>
+  {% endfor %}
+</div>
+<div class="card">{{ m.combined(f) }}</div>

@@ -1,0 +1,12 @@
+<fieldset class="q-options">
+  <legend class="sr-only">{{ s.single ? 'Pilih satu jawaban' : 'Pilih satu atau lebih jawaban' }}</legend>
+  {% if not s.single and not s.review %}<p class="small muted">Pilih satu atau lebih jawaban.</p>{% endif %}
+  {% for o in s.options %}
+    <label class="q-option{{ o.correct ? ' q-correct' }}">
+      <input type="{{ s.single ? 'radio' : 'checkbox' }}" name="{{ s.name }}{{ s.single ? '[answer]' : '[choices][]' }}" value="{{ o.value }}" {{ o.checked ? 'checked' }} {{ s.disabled ? 'disabled' }}>
+      {% if o.label %}<span class="q-label">{{ o.label }}</span>{% endif %}<span class="q-option-text">{{ o.html|raw }}</span>
+    </label>
+    {% if o.feedback %}<div class="q-feedback">{{ o.feedback|raw }}</div>{% endif %}
+  {% endfor %}
+  {% if s.single and not s.review %}<button type="button" class="link small" data-clear-choice>Hapus pilihan</button>{% endif %}
+</fieldset>

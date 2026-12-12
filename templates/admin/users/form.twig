@@ -1,0 +1,51 @@
+{% extends 'layout.twig' %}
+{% set editing = item.id is defined %}
+{% block title %}{{ editing ? 'Ubah' : 'Tambah' }} pengguna · {{ app_name }}{% endblock %}
+{% block content %}
+<p><a href="/admin/pengguna">‹ Daftar pengguna</a></p>
+<h1>{{ editing ? 'Ubah pengguna' : 'Tambah pengguna' }}</h1>
+{% set errors = errors|default({}) %}
+<form method="post" action="{{ editing ? '/admin/pengguna/' ~ item.id : '/admin/pengguna/baru' }}" class="card stack" style="max-width:560px">
+  <input type="hidden" name="_csrf" value="{{ csrf }}">
+  <label>Nama lengkap
+    <input name="name" value="{{ item.name|default('') }}" required maxlength="150">
+    {% if errors.name is defined %}<span class="field-error">{{ errors.name }}</span>{% endif %}
+  </label>
+  <label>Username
+    <input name="username" value="{{ item.username|default('') }}" required autocapitalize="none" pattern="[A-Za-z0-9._-]{3,50}">
+    {% if errors.username is defined %}<span class="field-error">{{ errors.username }}</span>{% endif %}
+  </label>
+  <label>Email (opsional)
+    <input type="email" name="email" value="{{ item.email|default('') }}">
+    {% if errors.email is defined %}<span class="field-error">{{ errors.email }}</span>{% endif %}
+  </label>
+  <label>Peran
+    <select name="role">
+      {% for r in ['student','teacher','admin'] %}
+        <option value="{{ r }}" {{ item.role|default('') == r ? 'selected' }}>{{ role_label(r) }}</option>
+      {% endfor %}
+    </select>
+    {% if errors.role is defined %}<span class="field-error">{{ errors.role }}</span>{% endif %}
+  </label>
+  {% if editing %}
+    <label class="check"><input type="checkbox" name="is_active" value="1" {{ item.is_active ? 'checked' }}> Akun aktif</label>
+  {% else %}
+    <label>Password awal
+      <input type="text" name="password" minlength="8" required autocomplete="off">
+      <span class="muted small">Pengguna wajib menggantinya saat pertama masuk.</span>
+      {% if errors.password is defined %}<span class="field-error">{{ errors.password }}</span>{% endif %}
+    </label>
+  {% endif %}
+  <button class="btn btn-primary" type="submit">Simpan</button>
+</form>
+{% if editing %}
+<form method="post" action="/admin/pengguna/{{ item.id }}/reset-password" class="card stack" style="max-width:560px" data-confirm="Reset password pengguna ini?">
+  <input type="hidden" name="_csrf" value="{{ csrf }}">
+  <h2>Reset password</h2>
+  <label>Password baru <span class="muted small">(kosongkan untuk membuat otomatis)</span>
+    <input type="text" name="password" autocomplete="off">
+  </label>
+  <button class="btn btn-danger" type="submit">Reset password</button>
+</form>
+{% endif %}
+{% endblock %}

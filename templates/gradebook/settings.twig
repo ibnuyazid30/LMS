@@ -1,0 +1,34 @@
+{% extends 'layout.twig' %}
+{% block title %}Pengaturan nilai akhir · {{ course.name }}{% endblock %}
+{% block content %}
+<p><a href="/kelas/{{ course.id }}/nilai">‹ Buku nilai</a></p>
+<h1>Pengaturan nilai akhir</h1>
+<p class="small muted">Nilai akhir = rata-rata berbobot. Setiap kolom diubah dulu ke skala 0–100 (nilai ÷ nilai maksimal × 100), lalu dikalikan bobotnya.
+  Bobot 0 berarti kolom tidak dihitung. Kosongkan bobot untuk memakai bobot bawaan 1.</p>
+<form method="post" action="/kelas/{{ course.id }}/nilai/pengaturan" class="card stack">
+  <input type="hidden" name="_csrf" value="{{ csrf }}">
+  {% if columns %}
+  <div class="table-wrap"><table>
+    <thead><tr><th>Kolom</th><th>Jenis</th><th class="num">Maks</th><th>Bobot</th><th class="num">Porsi saat ini</th></tr></thead>
+    <tbody>
+    {% for c in columns %}
+      <tr><td>{{ c.title }}</td>
+        <td>{{ {'quiz': 'Kuis', 'scorm': 'Paket SCORM', 'manual': 'Nilai manual'}[c.type] }}</td>
+        <td class="num">{{ c.max_grade|number_format(2, ',', '.') }}</td>
+        <td><input type="text" inputmode="decimal" name="weights[{{ c.key }}]" value="{{ form.weights[c.key]|default('') }}" size="6" aria-label="Bobot {{ c.title }}">
+          {% if errors.weights[c.key] is defined %}<span class="field-error">{{ errors.weights[c.key] }}</span>{% endif %}</td>
+        <td class="num">{{ c.percent_label }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}<p class="muted">Belum ada kuis, paket SCORM, atau kolom nilai manual di kelas ini.</p>{% endif %}
+  <label>KKM (0–100)
+    <input type="text" inputmode="decimal" name="kkm" value="{{ form.kkm }}" size="6" required>
+    {% if errors.kkm is defined %}<span class="field-error">{{ errors.kkm }}</span>{% endif %}
+  </label>
+  <label class="check"><input type="checkbox" name="empty_as_zero" value="1" {{ form.empty_as_zero ? 'checked' }}> Nilai kosong dihitung 0
+    <span class="muted small">(bila tidak dicentang, kolom yang belum ada nilainya dilewati)</span></label>
+  <label class="check"><input type="checkbox" name="show_final" value="1" {{ form.show_final ? 'checked' }}> Tampilkan nilai akhir dan nilai manual ke siswa</label>
+  <button class="btn btn-primary" type="submit">Simpan</button>
+</form>
+{% endblock %}

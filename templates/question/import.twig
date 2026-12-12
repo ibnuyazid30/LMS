@@ -1,0 +1,30 @@
+{% extends 'layout.twig' %}
+{% block title %}Impor soal · {{ course.name }} · {{ app_name }}{% endblock %}
+{% block content %}
+<p><a href="/kelas/{{ course.id }}/bank-soal">‹ Bank soal {{ course.name }}</a></p>
+<h1>Impor soal dari Moodle XML</h1>
+{% if error %}<div class="alert alert-error" role="alert">{{ error }}</div>{% endif %}
+<form method="post" enctype="multipart/form-data" class="card stack" style="max-width:640px" action="/kelas/{{ course.id }}/bank-soal/impor">
+  <input type="hidden" name="_csrf" value="{{ csrf }}">
+  <label>File Moodle XML <span class="muted small">(maksimal {{ maxLabel }})</span>
+    <input type="file" name="file" accept=".xml,text/xml,application/xml" required>
+  </label>
+  <label>Simpan ke kategori
+    <select name="category_id">{% include 'question/_category_options.twig' with {selected: categoryId ?: tree[0].id} %}</select>
+  </label>
+  <p class="muted small">Kategori di dalam file dibuat sebagai subkategori. Tipe yang didukung: pilihan ganda, benar/salah, isian singkat,
+    numerik, menjodohkan, esai, deskripsi, cloze. Tipe lain dilewati dan dicantumkan di laporan.</p>
+  <button class="btn btn-primary" type="submit">Unggah &amp; impor</button>
+</form>
+
+{% if jobs %}
+<h2>Riwayat impor</h2>
+<div class="table-wrap card"><table>
+  <thead><tr><th>#</th><th>File</th><th>Status</th><th>Oleh</th><th>Waktu</th></tr></thead>
+  <tbody>{% for j in jobs %}
+    <tr><td><a href="/kelas/{{ course.id }}/bank-soal/impor/{{ j.id }}">{{ j.id }}</a></td><td>{{ j.original_name }}</td>
+      <td>{% include 'admin/import/_badge.twig' with {status: j.status} %}</td><td>{{ j.creator }}</td><td class="small muted">{{ j.created_at|tgl }}</td></tr>
+  {% endfor %}</tbody>
+</table></div>
+{% endif %}
+{% endblock %}

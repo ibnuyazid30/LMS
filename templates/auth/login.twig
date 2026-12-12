@@ -1,0 +1,20 @@
+{% extends 'layout.twig' %}
+{% block title %}Masuk · {{ app_name }}{% endblock %}
+{% block body_class %}auth{% endblock %}
+{% block content %}
+<section class="card auth-card">
+  <h1>{{ app_name }}</h1>
+  <p class="muted">Masuk dengan akun yang diberikan sekolah.</p>
+  {% if error|default(null) %}<div class="alert alert-error" role="alert">{{ error }}</div>{% endif %}
+  <form method="post" action="/login" class="stack">
+    <input type="hidden" name="_csrf" value="{{ csrf }}">
+    <label>Username
+      <input name="username" value="{{ username|default('') }}" autocomplete="username" autocapitalize="none" required autofocus>
+    </label>
+    <label>Password
+      <input type="password" name="password" autocomplete="current-password" required>
+    </label>
+    <button class="btn btn-primary btn-block" type="submit">Masuk</button>
+  </form>
+</section>
+{% endblock %}

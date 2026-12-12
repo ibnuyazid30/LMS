@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<quiz>
+<!-- question: 101  -->
+  <question type="multichoice">
+    <name>
+      <text>MC Tunggal</text>
+    </name>
+    <questiontext format="html">
+      <text><![CDATA[<p>Ibu kota Indonesia?</p>]]></text>
+    </questiontext>
+    <generalfeedback format="html">
+      <text><![CDATA[<p>Jakarta adalah ibu kota.</p>]]></text>
+    </generalfeedback>
+    <defaultgrade>2.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <idnumber>MC-01</idnumber>
+    <single>true</single>
+    <shuffleanswers>true</shuffleanswers>
+    <answernumbering>ABCD</answernumbering>
+    <showstandardinstruction>0</showstandardinstruction>
+    <correctfeedback format="html">
+      <text>Benar!</text>
+    </correctfeedback>
+    <partiallycorrectfeedback format="html">
+      <text>Sebagian.</text>
+    </partiallycorrectfeedback>
+    <incorrectfeedback format="html">
+      <text>Salah.</text>
+    </incorrectfeedback>
+    <shownumcorrect/>
+    <answer fraction="100" format="html">
+      <text><![CDATA[<p>Jakarta</p>]]></text>
+      <feedback format="html">
+        <text>Tepat</text>
+      </feedback>
+    </answer>
+    <answer fraction="0" format="html">
+      <text><![CDATA[<p>Bandung</p>]]></text>
+      <feedback format="html">
+        <text></text>
+      </feedback>
+    </answer>
+    <answer fraction="-50" format="html">
+      <text>Surabaya</text>
+      <feedback format="html">
+        <text>Jauh</text>
+      </feedback>
+    </answer>
+    <hint format="html">
+      <text>Kota terbesar</text>
+    </hint>
+    <hint format="html">
+      <text>Di Jawa</text>
+      <shownumcorrect/>
+      <clearwrong/>
+    </hint>
+    <tags>
+      <tag><text>geografi</text></tag>
+      <tag><text>kelas X</text></tag>
+    </tags>
+  </question>
+
+<!-- question: 102  -->
+  <question type="multichoice">
+    <name>
+      <text>MC Banyak</text>
+    </name>
+    <questiontext format="html">
+      <text><![CDATA[<p>Pilih bilangan prima.</p>]]></text>
+    </questiontext>
+    <generalfeedback format="html">
+      <text></text>
+    </generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.1000000</penalty>
+    <hidden>1</hidden>
+    <idnumber></idnumber>
+    <single>false</single>
+    <shuffleanswers>0</shuffleanswers>
+    <answernumbering>123</answernumbering>
+    <showstandardinstruction>1</showstandardinstruction>
+    <correctfeedback format="html">
+      <text></text>
+    </correctfeedback>
+    <partiallycorrectfeedback format="html">
+      <text></text>
+    </partiallycorrectfeedback>
+    <incorrectfeedback format="html">
+      <text></text>
+    </incorrectfeedback>
+    <answer fraction="33.33333" format="html">
+      <text>2</text>
+      <feedback format="html"><text></text></feedback>
+    </answer>
+    <answer fraction="33.33333" format="html">
+      <text>3</text>
+      <feedback format="html"><text></text></feedback>
+    </answer>
+    <answer fraction="33.33333" format="html">
+      <text>5</text>
+      <feedback format="html"><text></text></feedback>
+    </answer>
+    <answer fraction="-100" format="html">
+      <text>4</text>
+      <feedback format="html"><text>4 bukan prima</text></feedback>
+    </answer>
+  </question>
+</quiz>

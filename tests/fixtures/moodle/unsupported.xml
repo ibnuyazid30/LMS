@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<quiz>
+  <question type="calculated">
+    <name><text>Hitung luas</text></name>
+    <questiontext format="html"><text>Luas {a} x {b}?</text></questiontext>
+  </question>
+  <question type="ddwtos">
+    <name><text>Seret kata</text></name>
+    <questiontext format="html"><text>[[1]] dan [[2]]</text></questiontext>
+  </question>
+  <question type="random">
+    <name><text>Soal acak</text></name>
+    <questiontext format="html"><text>0</text></questiontext>
+  </question>
+  <question type="multichoice">
+    <name><text>MC kosong</text></name>
+    <questiontext format="html"><text>Tanpa pilihan</text></questiontext>
+    <single>true</single>
+  </question>
+  <question type="multichoice">
+    <name><text>Fraction rusak</text></name>
+    <questiontext format="html"><text>x</text></questiontext>
+    <answer fraction="150"><text>a</text></answer>
+    <answer fraction="0"><text>b</text></answer>
+  </question>
+  <question>
+    <name><text>Tanpa tipe</text></name>
+  </question>
+  <question type="truefalse">
+    <name><text>BS setelah yang dilewati</text></name>
+    <questiontext format="html"><text>Tetap diimpor</text></questiontext>
+    <answer fraction="100"><text>true</text></answer>
+    <answer fraction="0"><text>false</text></answer>
+  </question>
+</quiz>

@@ -1,0 +1,34 @@
+<section class="card q-slot{% if s.review %} q-state-{{ s.state }}{% endif %}" id="soal-{{ s.slot }}" data-slot="{{ s.slot }}" data-seq="{{ s.seq }}" data-qtype="{{ s.qtype }}">
+  <header class="q-head">
+    <h2 class="h-card">{% if s.qtype == 'description' %}Informasi{% else %}Soal {{ number }}{% endif %}</h2>
+    {% if s.review and s.qtype != 'description' %}
+      <span class="q-status">
+        {% if s.state == 'pending' %}Menunggu penilaian
+        {% elseif s.policy.marks and s.mark is not null %}Nilai {{ s.mark|number_format(2, ',', '.') }} dari {{ s.maxmark|number_format(2, ',', '.') }}
+        {% elseif s.state == 'unanswered' %}Tidak dijawab{% endif %}
+        {% if s.policy.correct and s.state in ['correct', 'partial', 'incorrect'] %} · {{ {correct: 'Benar', partial: 'Sebagian benar', incorrect: 'Salah'}[s.state] }}{% endif %}
+      </span>
+    {% elseif s.qtype != 'description' %}
+      <span class="q-status small muted">Bobot {{ s.maxmark|number_format(2, ',', '.') }}</span>
+    {% endif %}
+  </header>
+  {% if s.qtype != 'cloze' %}<div class="q-text">{{ s.text|raw }}</div>{% endif %}
+  {% include 'attempt/types/_' ~ s.qtype ~ '.twig' %}
+  {% if s.review %}
+    {% if s.combined %}<div class="q-feedback">{{ s.combined|raw }}</div>{% endif %}
+    {% if s.right %}<div class="q-right"><strong>Jawaban benar:</strong> {{ s.right|raw }}</div>{% endif %}
+    {% if s.general %}<div class="q-feedback">{{ s.general|raw }}</div>{% endif %}
+    {% if s.comment and (s.policy.marks or s.policy.feedback) %}<div class="q-comment"><strong>Komentar guru:</strong> {{ s.comment|nl2br }}</div>{% endif %}
+    {% if teacher|default(false) and s.qtype != 'description' and attempt.status != 'in_progress' %}
+      <details class="q-override">
+        <summary>Ubah nilai soal ini</summary>
+        <form method="post" action="/attempt/{{ attempt.id }}/nilai/{{ s.slot }}" class="grid grid-2">
+          <input type="hidden" name="_csrf" value="{{ csrf }}">
+          <label>Nilai (0–{{ s.maxmark|number_format(2, ',', '') }}) <input name="mark" inputmode="decimal" value="{{ s.mark is not null ? s.mark|number_format(2, ',', '') }}" required></label>
+          <label>Komentar <textarea name="comment" rows="2">{{ s.comment }}</textarea></label>
+          <div><button class="btn btn-sm" type="submit">Simpan nilai</button></div>
+        </form>
+      </details>
+    {% endif %}
+  {% endif %}
+</section>

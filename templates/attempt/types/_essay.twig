@@ -1,0 +1,5 @@
+{% if s.review %}
+  <div class="q-essay-answer">{{ s.value ? s.value|striptags|nl2br : '(tidak dijawab)' }}</div>
+{% else %}
+  <label>Jawaban <textarea name="{{ s.name }}[answer]" rows="{{ s.lines }}" maxlength="100000">{{ s.value }}</textarea></label>
+{% endif %}

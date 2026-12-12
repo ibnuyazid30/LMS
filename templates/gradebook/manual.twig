@@ -1,0 +1,40 @@
+{% extends 'layout.twig' %}
+{% block title %}{{ item.title }} · {{ course.name }}{% endblock %}
+{% block content %}
+<p><a href="/kelas/{{ course.id }}/nilai">‹ Buku nilai</a></p>
+<div class="spread">
+  <h1>{{ item.title }} <span class="muted small">maks {{ max_label }}</span></h1>
+  <div class="row"><a class="btn" href="/kelas/{{ course.id }}/nilai/kolom/{{ item.id }}/ubah">Ubah / hapus kolom</a></div>
+</div>
+<form method="post" action="/kelas/{{ course.id }}/nilai/kolom/{{ item.id }}/impor" enctype="multipart/form-data" class="card stack">
+  <input type="hidden" name="_csrf" value="{{ csrf }}">
+  <h2>Impor dari file</h2>
+  <p class="small muted">Unduh templat (<a href="/kelas/{{ course.id }}/nilai/kolom/{{ item.id }}/templat?format=xlsx">Excel .xlsx</a> atau
+    <a href="/kelas/{{ course.id }}/nilai/kolom/{{ item.id }}/templat?format=csv">CSV</a>), isi kolom <strong>nilai</strong>, lalu unggah lagi.
+    File cukup punya kolom <code>username</code> dan <code>nilai</code>. Sel nilai yang kosong tidak mengubah nilai siswa itu.
+    Bila ada satu baris yang salah, tidak ada nilai yang disimpan.</p>
+  {% if importErrors %}
+  <div class="field-error" role="alert"><p>Impor dibatalkan; tidak ada nilai yang disimpan. Perbaiki baris berikut lalu unggah lagi:</p>
+    <ul>{% for e in importErrors|slice(0, 50) %}<li>{{ e }}</li>{% endfor %}</ul>
+    {% if importErrors|length > 50 %}<p>… dan {{ importErrors|length - 50 }} kesalahan lain.</p>{% endif %}</div>
+  {% endif %}
+  <label>File (.csv atau .xlsx) <input type="file" name="file" accept=".csv,.xlsx" required></label>
+  <button class="btn" type="submit">Impor</button>
+</form>
+<form method="post" action="/kelas/{{ course.id }}/nilai/kolom/{{ item.id }}" class="card stack">
+  <input type="hidden" name="_csrf" value="{{ csrf }}">
+  <p class="small muted">Isi nilai 0–{{ max_label }}. Desimal boleh memakai koma. Kosongkan isian untuk menghapus nilai siswa itu.</p>
+  {% if errors._ is defined %}<p class="field-error">{{ errors._ }}</p>{% endif %}
+  <div class="table-wrap"><table>
+    <thead><tr><th>Siswa</th><th>Nilai</th></tr></thead>
+    <tbody>
+    {% for s in students %}
+      <tr><td>{{ s.name }} <span class="muted small">{{ s.username }}</span></td>
+        <td><input type="text" inputmode="decimal" name="grades[{{ s.id }}]" value="{{ values[s.id]|default('') }}" size="6" aria-label="Nilai {{ s.name }}">
+          {% if errors[s.id] is defined %}<span class="field-error">{{ errors[s.id] }}</span>{% endif %}</td></tr>
+    {% else %}<tr><td colspan="2" class="muted">Belum ada siswa di kelas ini.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+  <button class="btn btn-primary" type="submit">Simpan nilai</button>
+</form>
+{% endblock %}

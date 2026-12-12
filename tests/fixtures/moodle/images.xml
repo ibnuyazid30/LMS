@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<quiz>
+  <question type="multichoice">
+    <name>
+      <text>Soal Bergambar</text>
+    </name>
+    <questiontext format="html">
+      <text><![CDATA[<p>Perhatikan gambar <img src="@@PLUGINFILE@@/grafik%201.png" alt="grafik"> dan <img src="@@PLUGINFILE@@/sub/detail.gif"></p>]]></text>
+      <file name="grafik 1.png" path="/" encoding="base64">iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==</file>
+      <file name="detail.gif" path="/sub/" encoding="base64">R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7</file>
+    </questiontext>
+    <generalfeedback format="html">
+      <text><![CDATA[<p><img src="@@PLUGINFILE@@/pembahasan.png"></p>]]></text>
+      <file name="pembahasan.png" path="/" encoding="base64">iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==</file>
+    </generalfeedback>
+    <defaultgrade>1.0000000</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <idnumber></idnumber>
+    <single>true</single>
+    <shuffleanswers>true</shuffleanswers>
+    <answernumbering>abc</answernumbering>
+    <correctfeedback format="html"><text></text></correctfeedback>
+    <partiallycorrectfeedback format="html"><text></text></partiallycorrectfeedback>
+    <incorrectfeedback format="html"><text></text></incorrectfeedback>
+    <answer fraction="100" format="html">
+      <text><![CDATA[<img src="@@PLUGINFILE@@/pilihan.gif">]]></text>
+      <file name="pilihan.gif" path="/" encoding="base64">R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7</file>
+      <feedback format="html">
+        <text><![CDATA[<img src="@@PLUGINFILE@@/fb.png">]]></text>
+        <file name="fb.png" path="/" encoding="base64">iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==</file>
+      </feedback>
+    </answer>
+    <answer fraction="0" format="html">
+      <text>Tanpa gambar</text>
+      <feedback format="html"><text></text></feedback>
+    </answer>
+  </question>
+</quiz>

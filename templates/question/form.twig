@@ -1,0 +1,62 @@
+{% extends 'layout.twig' %}
+{% set editing = existing is not null %}
+{% set base = '/kelas/' ~ course.id ~ '/bank-soal' %}
+{% block title %}{{ editing ? 'Ubah' : 'Buat' }} soal · {{ app_name }}{% endblock %}
+{% block content %}
+<p><a href="{{ base }}?kategori={{ f.category_id }}">‹ Bank soal {{ course.name }}</a></p>
+<h1>{{ editing ? 'Ubah soal' : 'Buat soal' }} <span class="muted small">· {{ typeLabel }}</span></h1>
+{% if editing %}<p class="muted small">Menyimpan akan membuat versi baru (versi sekarang: v{{ existing.version }}). Versi lama tetap tersimpan.</p>{% endif %}
+{% if errors %}
+<div class="alert alert-error" role="alert">
+  <strong>Periksa kembali isian berikut:</strong>
+  <ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul>
+</div>
+{% endif %}
+<form method="post" class="stack question-form" action="{{ editing ? base ~ '/soal/' ~ existing.id ~ '/ubah' : base ~ '/soal/baru?tipe=' ~ qtype }}">
+  <input type="hidden" name="_csrf" value="{{ csrf }}">
+  <input type="hidden" name="questiontextformat" value="{{ f.questiontextformat|default('html') }}">
+  <input type="hidden" name="generalfeedbackformat" value="{{ f.generalfeedbackformat|default('html') }}">
+  <div class="card stack">
+    <label>Kategori
+      <select name="category_id">{% include 'question/_category_options.twig' with {selected: f.category_id} %}</select>
+    </label>
+    <label>Nama soal <span class="muted small">(untuk guru; tidak terlihat siswa)</span>
+      <input name="name" value="{{ f.name|default('') }}" required maxlength="255">
+      {% if errors.name is defined %}<span class="field-error">{{ errors.name }}</span>{% endif %}
+    </label>
+    <label>Teks soal
+      <textarea name="questiontext" rows="6" required>{{ f.questiontext|default('') }}</textarea>
+      {% if qtype == 'cloze' %}
+      <span class="muted small" style="font-weight:400">Tulis isian di dalam teks, contoh:
+        <code>{1:SHORTANSWER:=Jakarta}</code>, <code>{2:NUMERICAL:=3.14:0.01}</code>,
+        <code>{1:MULTICHOICE:=Benar~Salah}</code>. Jawaban sebagian: <code>%50%jawaban</code>; umpan balik: <code>jawaban#umpan balik</code>.</span>
+      {% else %}
+      <span class="muted small" style="font-weight:400">Teks biasa boleh; baris baru dipertahankan. HTML dasar juga boleh (dibersihkan otomatis).</span>
+      {% endif %}
+      {% if errors.questiontext is defined %}<span class="field-error">{{ errors.questiontext }}</span>{% endif %}
+    </label>
+    <div class="grid grid-3">
+      {% if qtype not in ['cloze', 'description'] %}
+      <label>Nilai default <input name="defaultgrade" value="{{ f.defaultgrade|default('1') }}" inputmode="decimal">
+        {% if errors.defaultgrade is defined %}<span class="field-error">{{ errors.defaultgrade }}</span>{% endif %}</label>
+      {% endif %}
+      {% if qtype not in ['essay', 'description', 'truefalse'] %}
+      <label>Penalti tiap percobaan salah <input name="penalty" value="{{ f.penalty|default('0.3333333') }}" inputmode="decimal">
+        {% if errors.penalty is defined %}<span class="field-error">{{ errors.penalty }}</span>{% endif %}</label>
+      {% endif %}
+      <label>ID number <span class="muted small">(opsional)</span><input name="idnumber" value="{{ f.idnumber|default('') }}" maxlength="100"></label>
+    </div>
+    <label>Umpan balik umum <span class="muted small">(ditampilkan setelah kuis selesai)</span>
+      <textarea name="generalfeedback" rows="3">{{ f.generalfeedback|default('') }}</textarea>
+    </label>
+  </div>
+
+  {% include 'question/types/_' ~ qtype ~ '.twig' %}
+
+  <div class="row">
+    <button class="btn btn-primary" type="submit">{{ editing ? 'Simpan sebagai versi baru' : 'Simpan soal' }}</button>
+    {% if hasRows %}<button class="btn" type="submit" name="more" value="1" formnovalidate>Tambah baris jawaban</button>{% endif %}
+    <a class="btn" href="{{ editing ? base ~ '/soal/' ~ existing.id : base ~ '?kategori=' ~ f.category_id }}">Batal</a>
+  </div>
+</form>
+{% endblock %}

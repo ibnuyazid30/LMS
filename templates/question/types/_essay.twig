@@ -1,0 +1,25 @@
+<div class="card stack">
+  <div class="grid grid-3">
+    <label>Format jawaban
+      <select name="responseformat">
+        {% for v, l in {editor: 'Editor teks', editorfilepicker: 'Editor teks + file', plain: 'Teks polos', monospaced: 'Teks monospace', noinline: 'Tanpa teks (hanya lampiran)'} %}
+        <option value="{{ v }}" {{ f.responseformat|default('editor') == v ? 'selected' }}>{{ l }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Tinggi kotak jawaban (baris) <input name="responsefieldlines" value="{{ f.responsefieldlines|default(15) }}" inputmode="numeric"></label>
+    <label class="check"><input type="checkbox" name="responserequired" value="1" {{ f.responserequired|default(true) ? 'checked' }}> Teks jawaban wajib</label>
+    <label>Minimal kata <input name="minwordlimit" value="{{ f.minwordlimit|default('') }}" inputmode="numeric"></label>
+    <label>Maksimal kata <input name="maxwordlimit" value="{{ f.maxwordlimit|default('') }}" inputmode="numeric"></label>
+    <label>Lampiran
+      <select name="attachments">
+        {% for v, l in {0: 'Tidak ada', 1: '1 file', 2: '2 file', 3: '3 file', '-1': 'Tak terbatas'} %}
+        <option value="{{ v }}" {{ f.attachments|default(0) == v ? 'selected' }}>{{ l }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Lampiran wajib <input name="attachmentsrequired" value="{{ f.attachmentsrequired|default(0) }}" inputmode="numeric"></label>
+    <label>Jenis file yang diizinkan <input name="filetypeslist" value="{{ f.filetypeslist|default('') }}" placeholder=".pdf,.docx"></label>
+  </div>
+  {% if errors.minwordlimit is defined or errors.maxwordlimit is defined %}<span class="field-error">{{ errors.minwordlimit|default(errors.maxwordlimit|default('')) }}</span>{% endif %}
+  <label>Template jawaban <span class="muted small">(isi awal kotak jawaban siswa)</span><textarea name="responsetemplate" rows="3">{{ f.responsetemplate|default('') }}</textarea></label>
+  <label>Informasi untuk penilai <span class="muted small">(hanya terlihat guru)</span><textarea name="graderinfo" rows="3">{{ f.graderinfo|default('') }}</textarea></label>
+</div>

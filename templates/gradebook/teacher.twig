@@ -1,0 +1,35 @@
+{% extends 'layout.twig' %}
+{% block title %}Nilai · {{ course.name }}{% endblock %}
+{% macro w(columns, key) %}{% for c in columns %}{% if c.key == key %}<br><span class="muted small">bobot {{ c.weight_label }} · {{ c.percent_label }}</span>{% endif %}{% endfor %}{% endmacro %}
+{% block content %}
+<p><a href="/kelas/{{ course.id }}">‹ {{ course.name }}</a></p>
+<div class="spread">
+  <h1>Buku nilai</h1>
+  <div class="row">
+    <a class="btn" href="/kelas/{{ course.id }}/nilai/kolom/baru">+ Kolom nilai manual</a>
+    <a class="btn" href="/kelas/{{ course.id }}/nilai/pengaturan">Pengaturan nilai akhir</a>
+    <a class="btn" href="/kelas/{{ course.id }}/nilai/ekspor?format=xlsx">Unduh Excel (.xlsx)</a>
+    <a class="btn" href="/kelas/{{ course.id }}/nilai/ekspor?format=csv">Unduh CSV</a>
+  </div>
+</div>
+<p class="small muted">Nilai akhir per kuis menurut metode penilaian kuis. Kosong = belum ada attempt yang selesai dinilai.{% if book.scorms %} Paket SCORM: nilai tertinggi yang pernah dilaporkan paket (0–100).{% endif %}
+  Nilai akhir = rata-rata berbobot (skala 0–100); nilai kosong {{ book.settings.empty_as_zero ? 'dihitung 0' : 'dilewati' }}; KKM {{ book.settings.kkm_label }}.</p>
+<div class="card">
+{% if book.columns %}
+  <div class="table-wrap"><table class="gradebook">
+    <thead><tr><th>Siswa</th>{% for q in book.quizzes %}<th><a href="/kelas/{{ course.id }}/kuis/{{ q.id }}/hasil">{{ q.title }}</a><br><span class="muted small">maks {{ q.max_grade|number_format(2, ',', '.') }}</span>{{ _self.w(book.columns, 'quiz:' ~ q.id) }}</th>{% endfor %}{% for s in book.scorms %}<th><a href="/kelas/{{ course.id }}/materi/{{ s.id }}/laporan">{{ s.title }}</a><br><span class="muted small">SCORM · maks 100</span>{{ _self.w(book.columns, 'scorm:' ~ s.id) }}</th>{% endfor %}{% for k in book.manuals %}<th><a href="/kelas/{{ course.id }}/nilai/kolom/{{ k.id }}">{{ k.title }}</a><br><span class="muted small">manual · maks {{ k.max_grade|number_format(2, ',', '.') }}</span>{{ _self.w(book.columns, 'manual:' ~ k.id) }}</th>{% endfor %}<th>Nilai akhir</th><th>Keterangan<br><span class="muted small">KKM {{ book.settings.kkm_label }}</span></th></tr></thead>
+    <tbody>
+    {% for r in book.rows %}
+      <tr><td>{{ r.name }} <span class="muted small">{{ r.username }}</span></td>
+        {% for g in r.grades %}<td class="num">{{ g is null ? '–' : g|number_format(2, ',', '.') }}</td>{% endfor %}
+        {% for g in r.scorm %}<td class="num">{{ g is null ? '–' : g|number_format(2, ',', '.') }}</td>{% endfor %}
+        {% for g in r.manual %}<td class="num">{{ g is null ? '–' : g|number_format(2, ',', '.') }}</td>{% endfor %}
+        <td class="num" data-final><strong>{{ r.final is null ? '–' : r.final|number_format(2, ',', '.') }}</strong></td>
+        <td data-remark>{{ r.remark }}</td></tr>
+    {% else %}<tr><td colspan="{{ book.columns|length + 3 }}" class="muted">Belum ada siswa di kelas ini.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+{% else %}<p class="muted">Belum ada kuis, paket SCORM, atau kolom nilai manual di kelas ini.</p>{% endif %}
+</div>
+{% endblock %}
+{% macro w(columns, key) %}{% for c in columns %}{% if c.key == key %}<br><span class="muted small">bobot {{ c.weight_label }} · {{ c.percent_label }}</span>{% endif %}{% endfor %}{% endmacro %}

@@ -1,0 +1,18 @@
+{% import 'question/_macros.twig' as m %}
+<div class="card stack">
+  <label>Huruf besar/kecil
+    <select name="usecase"><option value="0">Tidak dibedakan</option><option value="1" {{ f.usecase|default(false) ? 'selected' }}>Harus sama persis</option></select>
+  </label>
+  <p class="muted small">Gunakan * sebagai wildcard, mis. <code>*jakarta*</code>.</p>
+  {% if errors.answers is defined %}<span class="field-error">{{ errors.answers }}</span>{% endif %}
+  {% for i, r in f.answer %}
+  <fieldset class="answer-row">
+    <legend>Jawaban {{ i + 1 }}</legend>
+    <div class="answer-grid">
+      <label>Jawaban <input name="answer[{{ i }}][text]" value="{{ r.text|default('') }}"></label>
+      <label>Nilai {{ m.fraction('answer[' ~ i ~ '][fraction]', r.fraction|default('0'), fractions, true) }}</label>
+    </div>
+    <label>Umpan balik <textarea name="answer[{{ i }}][feedback]" rows="1">{{ r.feedback|default('') }}</textarea></label>
+  </fieldset>
+  {% endfor %}
+</div>

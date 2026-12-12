@@ -1,0 +1,51 @@
+{% extends 'layout.twig' %}
+{% block title %}Anggota {{ course.name }} · {{ app_name }}{% endblock %}
+{% block content %}
+<p><a href="/kelas/{{ course.id }}">‹ {{ course.name }}</a></p>
+<h1>Anggota kelas</h1>
+<div class="grid grid-2">
+  <form method="post" action="/kelas/{{ course.id }}/anggota" class="card stack">
+    <input type="hidden" name="_csrf" value="{{ csrf }}">
+    <h2 style="margin-top:0">Tambah anggota</h2>
+    <input name="username" placeholder="Username" required autocapitalize="none">
+    <select name="role"><option value="student">Siswa</option><option value="teacher">Guru</option></select>
+    <button class="btn btn-primary" type="submit">Tambahkan</button>
+  </form>
+  <div class="card stack">
+    <h2 style="margin-top:0">Rombel terhubung</h2>
+    {% for h in attached %}
+      <div class="spread">
+        <span>{{ h.name }} <span class="muted small">({{ h.code }}, {{ h.members }} siswa)</span></span>
+        <form method="post" action="/kelas/{{ course.id }}/rombel/{{ h.id }}/hapus" data-confirm="Lepas rombel? Siswa dari rombel ini akan dikeluarkan.">
+          <input type="hidden" name="_csrf" value="{{ csrf }}">
+          <button class="btn btn-sm btn-danger" type="submit">Lepas</button>
+        </form>
+      </div>
+    {% else %}<p class="muted">Belum ada.</p>{% endfor %}
+    <form method="post" action="/kelas/{{ course.id }}/rombel" class="row">
+      <input type="hidden" name="_csrf" value="{{ csrf }}">
+      <select name="cohort_id" style="flex:1">
+        {% for h in allCohorts %}<option value="{{ h.id }}">{{ h.code }} — {{ h.name }} ({{ h.members }})</option>{% endfor %}
+      </select>
+      <button class="btn" type="submit">Hubungkan</button>
+    </form>
+  </div>
+</div>
+<div class="table-wrap card">
+<table>
+  <thead><tr><th>Nama</th><th>Username</th><th>Peran</th><th>Sumber</th><th></th></tr></thead>
+  <tbody>
+  {% for m in members %}
+    <tr>
+      <td>{{ m.name }}</td><td>{{ m.username }}</td><td>{{ role_label(m.role) }}</td>
+      <td class="small muted">{{ {manual: 'Manual', csv: 'CSV', cohort: 'Rombel'}[m.source] }}</td>
+      <td><form method="post" action="/kelas/{{ course.id }}/anggota/{{ m.id }}/hapus" data-confirm="Keluarkan {{ m.name }} dari kelas?">
+        <input type="hidden" name="_csrf" value="{{ csrf }}"><button class="btn btn-sm btn-danger" type="submit">Keluarkan</button></form></td>
+    </tr>
+  {% else %}
+    <tr><td colspan="5" class="muted">Belum ada anggota.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

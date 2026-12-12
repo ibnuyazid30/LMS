@@ -1,0 +1,9 @@
+<div class="card stack">
+  <fieldset class="row">
+    <legend>Jawaban yang benar</legend>
+    <label class="check"><input type="radio" name="correct" value="true" {{ f.correct|default('true') == 'true' ? 'checked' }}> Benar</label>
+    <label class="check"><input type="radio" name="correct" value="false" {{ f.correct|default('true') == 'false' ? 'checked' }}> Salah</label>
+  </fieldset>
+  <label>Umpan balik untuk jawaban "Benar" <textarea name="truefeedback" rows="2">{{ f.truefeedback|default('') }}</textarea></label>
+  <label>Umpan balik untuk jawaban "Salah" <textarea name="falsefeedback" rows="2">{{ f.falsefeedback|default('') }}</textarea></label>
+</div>

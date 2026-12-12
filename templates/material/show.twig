@@ -1,0 +1,39 @@
+{% extends 'layout.twig' %}
+{% block title %}{{ m.title }} · {{ app_name }}{% endblock %}
+{% block content %}
+<p><a href="/kelas/{{ course.id }}#topik-{{ m.section_id }}">‹ {{ course.name }}</a></p>
+<div class="spread">
+  <h1>{{ m.title }}{% if not m.visible %} <span class="badge badge-off">Tersembunyi</span>{% endif %}</h1>
+  <div class="row">
+    {% if m.storage_key %}<a class="btn" href="/kelas/{{ course.id }}/materi/{{ m.id }}/unduh">Unduh{% if m.original_name %} ({{ m.original_name|split('.')|last|upper }}){% endif %}</a>{% endif %}
+    {% if canManage and m.kind == 'scorm' %}<a class="btn" href="/kelas/{{ course.id }}/materi/{{ m.id }}/laporan">Laporan</a>{% endif %}
+    {% if canManage %}<a class="btn" href="/kelas/{{ course.id }}/materi/{{ m.id }}/ubah">Ubah</a>{% endif %}
+  </div>
+</div>
+{% if m.description %}<p>{{ m.description|nl2br }}</p>{% endif %}
+
+{% if m.kind == 'html' %}
+  <iframe class="content-frame" src="{{ contentUrl }}" title="{{ m.title }}"
+          sandbox="allow-scripts allow-forms allow-popups allow-modals" referrerpolicy="no-referrer" allowfullscreen></iframe>
+{% elseif m.kind == 'scorm' %}
+  {% if canManage %}
+  <p class="muted small">Mode pratinjau: kemajuan dan nilai di pratinjau ini tidak disimpan.</p>
+  {% else %}
+  <p class="small" id="scorm-status" aria-live="polite" data-scorm-commit="/kelas/{{ course.id }}/materi/{{ m.id }}/scorm">
+    Status: <strong data-scorm-label>{{ scormLabels[track.status|default('not attempted')]|default('Sedang dikerjakan') }}</strong><span data-scorm-grade-wrap {{ track is null or track.best_grade is null ? 'hidden' }}> · Nilai tercatat: <strong data-scorm-grade>{{ track is not null and track.best_grade is not null ? track.best_grade|number_format(2, ',', '.') }}</strong></span>
+    <span class="muted" data-scorm-save></span>
+  </p>
+  {% endif %}
+  <iframe class="content-frame" id="scorm-frame" src="{{ contentUrl }}" title="{{ m.title }}"
+          sandbox="allow-scripts allow-forms allow-popups allow-modals" referrerpolicy="no-referrer" allowfullscreen></iframe>
+{% elseif m.preview_key %}
+  <div class="pdf-viewer card" data-pdf-src="/kelas/{{ course.id }}/materi/{{ m.id }}/pdf" data-worker="/assets/vendor/pdfjs/pdf.worker.min.js?v={{ asset_version }}">
+    <p class="muted pdf-status">Memuat pratinjau…</p>
+  </div>
+{% elseif m.conversion_status == 'pending' %}
+  <div class="card muted">Pratinjau sedang disiapkan. Muat ulang halaman ini beberapa saat lagi, atau unduh file.</div>
+{% else %}
+  <div class="card muted">Pratinjau tidak tersedia untuk file ini. Silakan unduh file untuk membukanya.</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}{% if m.kind == 'document' and m.preview_key %}<script type="module" src="/assets/pdf-viewer.js?v={{ asset_version }}"></script>{% endif %}{% if m.kind == 'scorm' and not canManage %}<script src="/assets/scorm-bridge.js?v={{ asset_version }}"></script>{% endif %}{% endblock %}

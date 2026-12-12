@@ -1,0 +1,4 @@
+{# Opsi <select> kategori bertingkat. Variabel: tree, selected, exclude (opsional, id yang dilewati) #}
+{% for c in tree %}{% if c.id != exclude|default(0) %}
+<option value="{{ c.id }}" {{ c.id == selected ? 'selected' }}>{% if c.depth > 0 %}{% for i in 1..c.depth %}— {% endfor %}{% endif %}{{ c.name }} ({{ c.count }})</option>
+{% endif %}{% endfor %}

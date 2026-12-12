@@ -1,0 +1,7 @@
+{% extends 'layout.twig' %}
+{% block title %}Impor #{{ job.id }} · {{ app_name }}{% endblock %}
+{% block content %}
+<p><a href="/admin/impor">‹ Impor</a></p>
+<h1>Impor #{{ job.id }} <span class="muted small">{{ job.payload.original_name|default('') }}</span></h1>
+{% include 'admin/import/_status.twig' %}
+{% endblock %}

@@ -1,0 +1,39 @@
+{% extends 'layout.twig' %}
+{% block title %}Hasil · {{ quiz.title }}{% endblock %}
+{% block content %}
+{% include 'quiz/_tabs.twig' %}
+<h1>Hasil kuis</h1>
+{% if pendingCount %}<div class="alert alert-info"><a href="/kelas/{{ course.id }}/kuis/{{ quiz.id }}/penilaian">{{ pendingCount }} jawaban esai</a> menunggu penilaian.</div>{% endif %}
+<form method="get" class="row card">
+  <label>Status <select name="status">
+    {% for v, l in {'': 'Semua', in_progress: 'Sedang dikerjakan', submitted: 'Dikirim', graded: 'Selesai dinilai'} %}<option value="{{ v }}" {{ filter.status == v ? 'selected' }}>{{ l }}</option>{% endfor %}
+  </select></label>
+  <label>Cari siswa <input name="q" value="{{ filter.q }}"></label>
+  <button class="btn" type="submit">Tampilkan</button>
+</form>
+<div class="card">
+<div class="table-wrap"><table>
+  <thead><tr><th>Siswa</th><th>Ke-</th><th>Status</th><th>Mulai</th><th>Durasi</th><th>Nilai</th><th>Pindah tab</th><th></th></tr></thead>
+  <tbody>
+  {% for a in result.items %}
+    <tr>
+      <td>{{ a.name }} <span class="muted small">{{ a.username }}</span></td>
+      <td>{{ a.attempt_no }}</td>
+      <td>{{ {in_progress: 'Sedang dikerjakan', submitted: 'Dikirim', graded: 'Selesai dinilai'}[a.status] }}{% if a.needs_grading %} · <span class="badge">perlu dinilai</span>{% endif %}</td>
+      <td>{{ a.started_at|tgl('d M H:i') }}</td>
+      <td>{{ a.duration_sec is not null ? (a.duration_sec // 60) ~ ' mnt ' ~ (a.duration_sec % 60) ~ ' dtk' : '-' }}</td>
+      <td>{{ a.grade is not null ? a.grade|number_format(2, ',', '.') : '-' }}</td>
+      <td>{{ a.tab_violations }}</td>
+      <td class="row">
+        <a class="btn btn-sm" href="/attempt/{{ a.id }}/tinjau">Tinjau</a>
+        <form method="post" action="/kelas/{{ course.id }}/kuis/{{ quiz.id }}/attempt/{{ a.id }}/hapus" class="inline" data-confirm="Hapus attempt ini? Nilai siswa akan dihitung ulang.">
+          <input type="hidden" name="_csrf" value="{{ csrf }}"><button class="btn btn-sm btn-danger" type="submit">Hapus</button>
+        </form>
+      </td>
+    </tr>
+  {% else %}<tr><td colspan="8" class="muted">Belum ada yang mengerjakan.</td></tr>{% endfor %}
+  </tbody>
+</table></div>
+{% include 'partials/pagination.twig' %}
+</div>
+{% endblock %}
