@@ -67,9 +67,9 @@ final class GradebookTest extends HttpTestCase
         $csv = $this->body($r);
         self::assertStringStartsWith("\xEF\xBB\xBF", $csv);
         $lines = array_map('str_getcsv', preg_split('/\r?\n/', trim(substr($csv, 3))));
-        self::assertSame(['Nama', 'Username', 'Kuis Satu (maks 100)', 'Kuis Dua (maks 10)'], $lines[0]);
-        self::assertSame(['Andi', $this->student['username'], '80.50', '6.25'], $lines[1]);
-        self::assertSame(['Budi', $this->other['username'], '', ''], $lines[2]);
+        self::assertSame(['Nama', 'Username', 'Kuis Satu (maks 100)', 'Kuis Dua (maks 10)', 'Nilai akhir', 'Keterangan (KKM 75)'], $lines[0]);
+        self::assertSame(['Andi', $this->student['username'], '80.50', '6.25', '71.50', 'Belum tuntas'], $lines[1]);
+        self::assertSame(['Budi', $this->other['username'], '', '', '', ''], $lines[2]);
         $audit = $this->db->one("SELECT user_id, entity_id, data FROM audit_logs WHERE action = 'gradebook.export'");
         self::assertSame((int) $this->teacher['id'], (int) $audit['user_id']);
         self::assertSame($this->course, (int) $audit['entity_id']);
@@ -95,7 +95,9 @@ final class GradebookTest extends HttpTestCase
         }
         $reader->close();
         unlink($file);
-        self::assertSame(['Nama', 'Username', 'Kuis Satu (maks 100)', 'Kuis Dua (maks 10)'], $rows[0]);
+        self::assertSame(['Nama', 'Username', 'Kuis Satu (maks 100)', 'Kuis Dua (maks 10)', 'Nilai akhir', 'Keterangan (KKM 75)'], $rows[0]);
+        self::assertEqualsWithDelta(71.5, $rows[1][4], 1e-9);
+        self::assertSame('Belum tuntas', $rows[1][5]);
         self::assertSame('Andi', $rows[1][0]);
         self::assertEqualsWithDelta(80.5, $rows[1][2], 1e-9);
         self::assertEqualsWithDelta(6.25, $rows[1][3], 1e-9);

@@ -3,6 +3,9 @@ declare(strict_types=1);
 
 namespace App\Domain\Quiz;
 
+use App\Domain\Grade\FinalGrade;
+use App\Domain\Grade\GradeSettings;
+use App\Domain\Grade\Number;
 use App\Infra\Db;
 use OpenSpout\Common\Entity\Row;
 use OpenSpout\Common\Entity\Style\Style;
@@ -13,7 +16,7 @@ final class Gradebook
 {
     public const FORMATS = ['csv', 'xlsx'];
 
-    public function __construct(private Db $db)
+    public function __construct(private Db $db, private GradeSettings $settings)
     {
     }
 
@@ -94,7 +97,62 @@ final class Gradebook
                 }
             }
         }
-        return ['quizzes' => $quizzes, 'scorms' => $scorms, 'rows' => array_values($rows)];
+        $manuals = $this->manualItems($courseId);
+        foreach ($rows as &$row) {
+            $row['manual'] = [];
+        }
+        unset($row);
+
+        $settings = $this->settings->get($courseId);
+        $columns = $this->columns($courseId, $quizzes, $scorms, $manuals);
+        foreach ($rows as &$row) {
+            $cols = [];
+            foreach ($columns as $c) {
+                $raw = match ($c['type']) {
+                    'quiz' => $row['grades'][$c['id']] ?? null,
+                    'scorm' => $row['scorm'][$c['id']] ?? null,
+                    default => $row['manual'][$c['id']] ?? null,
+                };
+                $cols[] = ['pct' => $raw === null ? null : $raw / $c['max_grade'] * 100, 'weight' => $c['weight']];
+            }
+            $row['final'] = FinalGrade::compute($cols, $settings['empty_as_zero']);
+            $row['remark'] = FinalGrade::remark($row['final'], $settings['kkm']);
+        }
+        unset($row);
+        return ['quizzes' => $quizzes, 'scorms' => $scorms, 'manuals' => $manuals, 'columns' => $columns,
+            'settings' => $settings + ['kkm_label' => Number::short($settings['kkm'])], 'rows' => array_values($rows)];
+    }
+
+    /**
+     * Kolom yang dihitung ke nilai akhir, urut kuis → SCORM → manual, dengan bobot dan persentasenya.
+     * @return list<array{key:string,type:string,id:int,title:string,max_grade:float,weight:float,weight_label:string,percent:?float,percent_label:string}>
+     */
+    private function columns(int $courseId, array $quizzes, array $scorms, array $manuals): array
+    {
+        $weights = $this->settings->weights($courseId);
+        $cols = [];
+        foreach ([['quiz', $quizzes], ['scorm', $scorms], ['manual', $manuals]] as [$type, $items]) {
+            foreach ($items as $it) {
+                $key = "$type:{$it['id']}";
+                $w = $weights[$key] ?? GradeSettings::DEFAULT_WEIGHT;
+                $cols[] = ['key' => $key, 'type' => $type, 'id' => (int) $it['id'], 'title' => (string) $it['title'],
+                    'max_grade' => (float) ($it['max_grade'] ?? 100.0), 'weight' => $w, 'weight_label' => Number::short($w)];
+            }
+        }
+        $total = array_sum(array_column($cols, 'weight'));
+        foreach ($cols as &$c) {
+            $c['percent'] = $total > 0 ? round($c['weight'] / $total * 100, 1) : null;
+            $c['percent_label'] = $c['percent'] === null ? '–' : Number::short($c['percent']) . '%';
+        }
+        unset($c);
+        return $cols;
+    }
+
+    /** @return list<array{key:string,type:string,id:int,title:string,max_grade:float,weight:float,weight_label:string,percent:?float,percent_label:string}> */
+    public function columnsFor(int $courseId): array
+    {
+        $quizzes = array_map(fn ($q) => ['id' => $q['id'], 'title' => $q['title'], 'max_grade' => $q['max_grade']], $this->quizzes($courseId));
+        return $this->columns($courseId, $quizzes, $this->scorms($courseId), $this->manualItems($courseId));
     }
 
     /**
@@ -143,6 +201,12 @@ final class Gradebook
         return $out;
     }
 
+    /** @return list<array{id:int,title:string,max_grade:float}> kolom nilai manual (diisi Task 2) */
+    private function manualItems(int $courseId): array
+    {
+        return [];
+    }
+
     /** @param resource $stream tujuan tulis */
     public function export(int $courseId, string $format, $stream): int
     {
@@ -157,14 +221,20 @@ final class Gradebook
         foreach ($data['scorms'] as $m) {
             $header[] = sprintf('%s (maks 100)', $m['title']);
         }
+        foreach ($data['manuals'] as $m) {
+            $header[] = sprintf('%s (maks %s)', $m['title'], self::num((float) $m['max_grade']));
+        }
+        $header[] = 'Nilai akhir';
+        $header[] = sprintf('Keterangan (KKM %s)', $data['settings']['kkm_label']);
         if ($format === 'csv') {
             fwrite($stream, "\xEF\xBB\xBF");   // BOM agar Excel membaca UTF-8
             fputcsv($stream, array_map([self::class, 'cell'], $header), ',', '"', '');
             foreach ($data['rows'] as $r) {
                 $line = [self::cell($r['name']), self::cell($r['username'])];
-                foreach ([...array_values($r['grades']), ...array_values($r['scorm'])] as $g) {
+                foreach ([...array_values($r['grades']), ...array_values($r['scorm']), ...array_values($r['manual']), $r['final']] as $g) {
                     $line[] = $g === null ? '' : number_format($g, 2, '.', '');
                 }
+                $line[] = $r['remark'];
                 fputcsv($stream, $line, ',', '"', '');
             }
             return count($data['rows']);
@@ -177,8 +247,9 @@ final class Gradebook
             $writer->addRow(Row::fromValues($header, (new Style())->setFontBold()));
             foreach ($data['rows'] as $r) {
                 $writer->addRow(Row::fromValues(array_merge([$r['name'], $r['username']], array_map(
-                    fn ($g) => $g === null ? null : round($g, 2), [...array_values($r['grades']), ...array_values($r['scorm'])]
-                ))));
+                    fn ($g) => $g === null ? null : round($g, 2),
+                    [...array_values($r['grades']), ...array_values($r['scorm']), ...array_values($r['manual']), $r['final']]
+                ), [$r['remark']])));
             }
             $writer->close();
             $in = fopen($tmp, 'rb');

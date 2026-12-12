@@ -20,6 +20,7 @@ use App\Http\Controllers\QuizAdminController;
 use App\Http\Controllers\QuizController;
 use App\Http\Controllers\QuizResultController;
 use App\Http\Controllers\GradebookController;
+use App\Http\Controllers\GradeSettingsController;
 use App\Http\Controllers\QuizSlotController;
 use App\Http\Controllers\SectionController;
 use App\Http\Middleware\AuthMiddleware;
@@ -87,6 +88,8 @@ return static function (App $app): void {
             $k->get('/kuis/{qid:[0-9]+}/statistik', [GradebookController::class, 'statistics']);
             $k->get('/nilai', [GradebookController::class, 'index']);
             $k->get('/nilai/ekspor', [GradebookController::class, 'export']);
+            $k->get('/nilai/pengaturan', [GradeSettingsController::class, 'edit']);
+            $k->post('/nilai/pengaturan', [GradeSettingsController::class, 'update']);
 
             // Bank soal (guru/admin kelas)
             $k->get('/bank-soal', [QuestionBankController::class, 'index']);
