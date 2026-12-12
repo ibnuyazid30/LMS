@@ -109,4 +109,29 @@ final class FileFixtures
     {
         return self::temp('MZ' . str_repeat("\x90", 256), $suffix);
     }
+
+    /** imsmanifest.xml minimal: satu SCO (atau $resources bila diberikan sebagai XML mentah). */
+    public static function scormManifest(string $version = '1.2', string $href = 'index_lms.html', ?string $organization = null, ?string $resources = null): string
+    {
+        $schema = $version === '1.2' ? '1.2' : '2004 4th Edition';
+        $adlcp = $version === '1.2' ? 'http://www.adlnet.org/xsd/adlcp_rootv1p2' : 'http://www.adlnet.org/xsd/adlcp_v1p3';
+        $organization ??= '<organization identifier="ORG1"><title>Kursus</title><item identifier="I1" identifierref="R1"><title>Pelajaran</title></item></organization>';
+        $resources ??= '<resource identifier="R1" type="webcontent" adlcp:scormtype="sco" href="' . htmlspecialchars($href) . '"><file href="' . htmlspecialchars(explode('?', $href)[0]) . '"/></resource>';
+        $resources = str_replace('adlcp:scormtype', $version === '1.2' ? 'adlcp:scormtype' : 'adlcp:scormType', $resources);
+        return '<?xml version="1.0" encoding="UTF-8"?>'
+            . '<manifest identifier="M1" version="1" xmlns="http://www.imsproject.org/xsd/imscp_rootv1p1p2" xmlns:adlcp="' . $adlcp . '">'
+            . '<metadata><schema>ADL SCORM</schema><schemaversion>' . $schema . '</schemaversion></metadata>'
+            . '<organizations default="ORG1">' . $organization . '</organizations>'
+            . '<resources>' . $resources . '</resources></manifest>';
+    }
+
+    /** Paket SCORM kecil: manifest + berkas pembuka. $prefix = folder teratas (mis. "Paket/"). */
+    public static function scorm(string $version = '1.2', string $launchHtml = '<html><head><title>SCO</title></head><body>SCO</body></html>', string $prefix = '', ?string $manifest = null): string
+    {
+        return self::zip([
+            $prefix . 'imsmanifest.xml' => $manifest ?? self::scormManifest($version),
+            $prefix . 'index_lms.html' => $launchHtml,
+            $prefix . 'aset/gaya.css' => 'body{font-family:sans-serif}',
+        ]);
+    }
 }

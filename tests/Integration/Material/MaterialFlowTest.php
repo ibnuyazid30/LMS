@@ -165,6 +165,42 @@ final class MaterialFlowTest extends HttpTestCase
         self::assertTrue($this->storage->exists($m['html_dir'] . '/index.html'));
     }
 
+    public function test_scorm_package_upload_stores_version_and_launch(): void
+    {
+        $r = $this->upload('scorm', F::scorm('1.2'), 'paket-scorm.zip');
+        self::assertSame(302, $r->getStatusCode(), $this->body($r));
+        $m = $this->lastMaterial();
+        self::assertSame('scorm', $m['kind']);
+        self::assertSame('1.2', $m['scorm_version']);
+        self::assertSame('index_lms.html', $m['html_entry']);
+        self::assertTrue($this->storage->exists($m['html_dir'] . '/index_lms.html'));
+        self::assertTrue($this->storage->exists($m['html_dir'] . '/imsmanifest.xml'));
+    }
+
+    public function test_replacing_scorm_package_clears_student_tracks(): void
+    {
+        $this->upload('scorm', F::scorm('1.2'), 'paket.zip');
+        $m = $this->lastMaterial();
+        $this->db->exec("INSERT INTO scorm_tracks (material_id, user_id, status, best_grade) VALUES (?, ?, 'passed', 90)", [$m['id'], $this->student['id']]);
+        $this->actingAs($this->teacher);
+        $r = $this->request('POST', "/kelas/{$this->course}/materi/{$m['id']}/ubah",
+            ['title' => 'Materi uji', 'description' => '', 'visible' => '1'], [], ['file' => $this->uploaded(F::scorm('2004'), 'baru.zip')]);
+        self::assertSame(302, $r->getStatusCode(), $this->body($r));
+        $after = $this->lastMaterial();
+        self::assertSame('2004', $after['scorm_version']);
+        self::assertNotSame($m['html_dir'], $after['html_dir']);
+        self::assertFalse($this->storage->exists($m['html_dir'] . '/index_lms.html'));
+        self::assertSame(0, (int) $this->db->value('SELECT count(*) FROM scorm_tracks WHERE material_id = ?', [$m['id']]));
+    }
+
+    public function test_zip_without_manifest_as_scorm_is_rejected(): void
+    {
+        $r = $this->upload('scorm', F::zip(['index.html' => '<p>']), 'bukan-scorm.zip');
+        self::assertSame(422, $r->getStatusCode());
+        self::assertStringContainsString('Paket SCORM harus berisi imsmanifest.xml.', $this->body($r));
+        self::assertSame(0, (int) $this->db->value('SELECT count(*) FROM materials'));
+    }
+
     public function test_zip_with_traversal_rejected(): void
     {
         $r = $this->upload('html', F::zip(['index.html' => '<p>', '../x.html' => 'x']), 'jahat.zip');

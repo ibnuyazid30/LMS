@@ -45,15 +45,22 @@ final class MaterialController extends Controller
         $this->notFoundUnless($section, $request);
         $in = $this->input($request);
         $meta = $this->meta($in);
-        $kind = $this->str($in, 'kind') === 'html' ? 'html' : 'document';
+        $kind = match ($this->str($in, 'kind')) {
+            'html' => 'html',
+            'scorm' => 'scorm',
+            default => 'document',
+        };
         $file = $this->file($request);
         $errors = $meta['title'] === '' ? ['title' => 'Judul materi wajib diisi.'] : [];
         if ($errors === []) {
             try {
                 $file ?? throw new \DomainException('Pilih file untuk diunggah.');
-                $kind === 'html'
-                    ? $this->service->createHtml((int) $course['id'], (int) $section['id'], $meta, $file, (int) $this->user($request)['id'])
-                    : $this->service->createDocument((int) $course['id'], (int) $section['id'], $meta, $file, (int) $this->user($request)['id']);
+                $uid = (int) $this->user($request)['id'];
+                match ($kind) {
+                    'html' => $this->service->createHtml((int) $course['id'], (int) $section['id'], $meta, $file, $uid),
+                    'scorm' => $this->service->createScorm((int) $course['id'], (int) $section['id'], $meta, $file, $uid),
+                    default => $this->service->createDocument((int) $course['id'], (int) $section['id'], $meta, $file, $uid),
+                };
                 $this->session->flash('success', 'Materi ditambahkan.');
                 return $this->redirect($response, "/kelas/{$course['id']}#topik-{$section['id']}");
             } catch (\DomainException $e) {

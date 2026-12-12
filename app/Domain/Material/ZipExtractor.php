@@ -25,16 +25,17 @@ final class ZipExtractor
 
     /**
      * @param callable(string $relativePath, string $tmpFile):void $store
+     * @param bool $requireIndex false untuk paket yang file pembukanya ditentukan lain (SCORM): entry = ''
      * @return array{entry:string,files:int,bytes:int}
      */
-    public function extract(string $zipPath, callable $store): array
+    public function extract(string $zipPath, callable $store, bool $requireIndex = true): array
     {
         $zip = new \ZipArchive();
         if ($zip->open($zipPath, \ZipArchive::RDONLY) !== true) {
             throw new \DomainException('File ZIP tidak valid atau rusak.');
         }
         try {
-            $plan = $this->plan($zip);
+            $plan = $this->plan($zip, $requireIndex);
             foreach ($plan['files'] as $index => [$rel, $size]) {
                 $tmp = $this->copyEntry($zip, $index, $size);
                 try {
@@ -50,7 +51,7 @@ final class ZipExtractor
     }
 
     /** @return array{entry:string,files:array<int,array{0:string,1:int}>,bytes:int} */
-    private function plan(\ZipArchive $zip): array
+    private function plan(\ZipArchive $zip, bool $requireIndex): array
     {
         $files = [];
         $total = 0;
@@ -115,10 +116,10 @@ final class ZipExtractor
                 }
             }
         }
-        if ($entry === null) {
+        if ($entry === null && $requireIndex) {
             throw new \DomainException('Paket harus berisi index.html (di folder utama atau di dalam satu folder).');
         }
-        return ['entry' => $entry, 'files' => $files, 'bytes' => $total];
+        return ['entry' => $entry ?? '', 'files' => $files, 'bytes' => $total];
     }
 
     private function safePath(string $name): string

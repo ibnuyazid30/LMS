@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace App\Domain\Material;
 
+use App\Domain\Material\Scorm\ScormManifest;
+
 use App\Domain\Course\CourseItemRepository;
 use App\Infra\Config;
 use App\Infra\Db;
@@ -90,6 +92,37 @@ final class MaterialService
         }
     }
 
+    /**
+     * Paket SCORM (.zip berisi imsmanifest.xml). Manifest dibaca SEBELUM ekstrak, jadi paket
+     * yang bukan SCORM ditolak tanpa menyentuh penyimpanan.
+     * @param array{title:string,description?:string,visible?:bool} $meta
+     */
+    public function createScorm(int $courseId, int $sectionId, array $meta, UploadedFileInterface $file, int $userId): int
+    {
+        [$dir, $pkg] = $this->storeScorm($file);
+        try {
+            return $this->db->tx(function () use ($courseId, $sectionId, $meta, $dir, $pkg, $userId) {
+                $id = $this->db->insert('materials', [
+                    'course_id' => $courseId,
+                    'title' => $meta['title'],
+                    'description' => $meta['description'] ?? '',
+                    'kind' => 'scorm',
+                    'html_dir' => $dir,
+                    'html_entry' => $pkg['launch'],
+                    'scorm_version' => $pkg['version'],
+                    'scorm_launch' => $pkg['launch'],
+                    'scorm_query' => $pkg['query'],
+                    'created_by' => $userId,
+                ]);
+                $this->items->append($courseId, $sectionId, 'material', $id, $meta['visible'] ?? true);
+                return $id;
+            });
+        } catch (\Throwable $e) {
+            $this->storage->deleteDirectory($dir);
+            throw $e;
+        }
+    }
+
     /** @param array{title:string,description?:string,visible?:bool} $meta */
     public function update(int $materialId, array $meta): void
     {
@@ -107,6 +140,19 @@ final class MaterialService
         if ($m['kind'] === 'html') {
             [$dir, $entry] = $this->storeHtml($file);
             $this->db->exec('UPDATE materials SET html_dir = ?, html_entry = ?, updated_at = now() WHERE id = ?', [$dir, $entry, $materialId]);
+            $this->storage->deleteDirectory((string) $m['html_dir']);
+            return;
+        }
+        if ($m['kind'] === 'scorm') {
+            [$dir, $pkg] = $this->storeScorm($file);
+            $this->db->tx(function () use ($materialId, $dir, $pkg) {
+                $this->db->exec(
+                    'UPDATE materials SET html_dir = ?, html_entry = ?, scorm_version = ?, scorm_launch = ?, scorm_query = ?, updated_at = now() WHERE id = ?',
+                    [$dir, $pkg['launch'], $pkg['version'], $pkg['launch'], $pkg['query'], $materialId]
+                );
+                // Paket baru bisa punya struktur/penilaian lain: jejak lama tidak lagi bermakna.
+                $this->db->exec('DELETE FROM scorm_tracks WHERE material_id = ?', [$materialId]);
+            });
             $this->storage->deleteDirectory((string) $m['html_dir']);
             return;
         }
@@ -232,6 +278,33 @@ final class MaterialService
             }
             $result = (new ZipExtractor())->extract($tmp, fn (string $rel, string $path) => $this->storage->putFile("$dir/$rel", $path));
             return [$dir, $result['entry']];
+        } catch (\Throwable $e) {
+            $this->storage->deleteDirectory($dir);
+            throw $e;
+        } finally {
+            @unlink($tmp);
+        }
+    }
+
+    /** @return array{0:string,1:array{version:string,base:string,launch:string,query:string}} [html_dir, manifest] */
+    private function storeScorm(UploadedFileInterface $file): array
+    {
+        $tmp = $this->receive($file);
+        $dir = 'scorm/' . bin2hex(random_bytes(16));
+        try {
+            if (UploadValidator::htmlPackage($tmp, (string) $file->getClientFilename(), $this->maxBytes()) !== 'zip') {
+                throw new \DomainException('Paket SCORM harus berupa file .zip.');
+            }
+            $pkg = ScormManifest::fromZip($tmp);
+            $stored = [];
+            (new ZipExtractor())->extract($tmp, function (string $rel, string $path) use ($dir, &$stored) {
+                $this->storage->putFile("$dir/$rel", $path);
+                $stored[$rel] = true;
+            }, requireIndex: false);
+            if (!isset($stored[$pkg['launch']])) {
+                throw new \DomainException("File pembuka {$pkg['launch']} yang disebut di imsmanifest.xml tidak ada di dalam paket.");
+            }
+            return [$dir, $pkg];
         } catch (\Throwable $e) {
             $this->storage->deleteDirectory($dir);
             throw $e;

@@ -21,11 +21,12 @@
     <legend>Jenis materi</legend>
     <label class="check"><input type="radio" name="kind" value="document" {{ item.kind == 'document' ? 'checked' }}> Dokumen (PDF, PPT/PPTX, DOC/DOCX, ODT, ODP)</label>
     <label class="check"><input type="radio" name="kind" value="html" {{ item.kind == 'html' ? 'checked' }}> Konten HTML (file .html atau .zip berisi index.html)</label>
+    <label class="check"><input type="radio" name="kind" value="scorm" {{ item.kind == 'scorm' ? 'checked' }}> Paket SCORM (.zip dari iSpring, Articulate, Captivate, dll.)</label>
   </fieldset>
   {% endif %}
   <label>{{ editing ? 'Ganti file (kosongkan jika tidak diganti)' : 'File' }} <span class="muted small">(maksimal {{ maxLabel }})</span>
     <input type="file" name="file" {{ editing ? '' : 'required' }}
-           accept="{{ editing and item.kind == 'html' ? '.html,.htm,.zip' : (editing ? '.pdf,.doc,.docx,.ppt,.pptx,.odt,.odp' : '.pdf,.doc,.docx,.ppt,.pptx,.odt,.odp,.html,.htm,.zip') }}">
+           accept="{{ editing and item.kind == 'scorm' ? '.zip' : (editing and item.kind == 'html' ? '.html,.htm,.zip' : (editing ? '.pdf,.doc,.docx,.ppt,.pptx,.odt,.odp' : '.pdf,.doc,.docx,.ppt,.pptx,.odt,.odp,.html,.htm,.zip')) }}">
     {% if errors.file is defined %}<span class="field-error">{{ errors.file }}</span>{% endif %}
   </label>
   <label class="check"><input type="checkbox" name="visible" value="1" {{ item.visible|default(true) ? 'checked' }}> Tampilkan ke siswa</label>
