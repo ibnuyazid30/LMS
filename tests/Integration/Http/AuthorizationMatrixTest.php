@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace Tests\Integration\Http;
 
+use App\Domain\Grade\ManualGrades;
 use App\Domain\Job\JobRepository;
 use App\Domain\Question\CategoryRepository;
 use App\Domain\Quiz\SlotService;
@@ -79,11 +80,13 @@ final class AuthorizationMatrixTest extends HttpTestCase
         $cohort = $this->db->insert('cohorts', ['code' => "RB-$c", 'name' => "Rombel $c"]);
         $this->db->exec('INSERT INTO course_cohorts (course_id, cohort_id) VALUES (?, ?)', [$c, $cohort]);
         $job = $this->svc(JobRepository::class)->create('import_questions', (int) $this->teacher['id'], ['course_id' => $c, 'category_id' => $sub]);
+        $kid = $this->svc(ManualGrades::class)->create($c, "$tag kolom nilai", 100.0);
+        $this->db->exec('INSERT INTO manual_grades (item_id, user_id, grade) VALUES (?, ?, 77)', [$kid, $this->student['id']]);
 
         return [
             'id' => $c, 'sid' => $this->section, 'mid' => $material, 'quiz' => $quiz, 'question' => $question,
             'slid' => (int) $this->db->value('SELECT min(id) FROM quiz_slots WHERE quiz_id = ?', [$quiz]),
-            'cat' => $sub, 'top' => $this->top, 'aid' => $attempt, 'job' => $job, 'cohort' => $cohort,
+            'cat' => $sub, 'top' => $this->top, 'aid' => $attempt, 'job' => $job, 'cohort' => $cohort, 'kid' => $kid,
             'vid' => (int) $this->db->value('SELECT current_version_id FROM questions WHERE id = ?', [$question]),
             'items' => array_map('intval', array_column($this->db->all('SELECT id FROM course_items WHERE course_id = ?', [$c]), 'id')),
             'teacher' => $this->teacher, 'student' => $this->student,

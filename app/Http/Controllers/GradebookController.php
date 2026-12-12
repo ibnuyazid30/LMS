@@ -45,6 +45,7 @@ final class GradebookController extends Controller
         return $this->view->render($response, 'gradebook/student.twig', [
             'course' => $course,
             'items' => $this->gradebook->forStudent((int) $course['id'], (int) $this->user($request)['id'], $this->clock->now()),
+            'final' => $this->gradebook->studentFinal((int) $course['id'], (int) $this->user($request)['id']),
         ]);
     }
 

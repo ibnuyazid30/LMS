@@ -21,6 +21,7 @@ use App\Http\Controllers\QuizController;
 use App\Http\Controllers\QuizResultController;
 use App\Http\Controllers\GradebookController;
 use App\Http\Controllers\GradeSettingsController;
+use App\Http\Controllers\ManualGradeController;
 use App\Http\Controllers\QuizSlotController;
 use App\Http\Controllers\SectionController;
 use App\Http\Middleware\AuthMiddleware;
@@ -90,6 +91,13 @@ return static function (App $app): void {
             $k->get('/nilai/ekspor', [GradebookController::class, 'export']);
             $k->get('/nilai/pengaturan', [GradeSettingsController::class, 'edit']);
             $k->post('/nilai/pengaturan', [GradeSettingsController::class, 'update']);
+            $k->get('/nilai/kolom/baru', [ManualGradeController::class, 'create']);
+            $k->post('/nilai/kolom/baru', [ManualGradeController::class, 'store']);
+            $k->get('/nilai/kolom/{kid:[0-9]+}', [ManualGradeController::class, 'show']);
+            $k->post('/nilai/kolom/{kid:[0-9]+}', [ManualGradeController::class, 'save']);
+            $k->get('/nilai/kolom/{kid:[0-9]+}/ubah', [ManualGradeController::class, 'edit']);
+            $k->post('/nilai/kolom/{kid:[0-9]+}/ubah', [ManualGradeController::class, 'update']);
+            $k->post('/nilai/kolom/{kid:[0-9]+}/hapus', [ManualGradeController::class, 'delete']);
 
             // Bank soal (guru/admin kelas)
             $k->get('/bank-soal', [QuestionBankController::class, 'index']);

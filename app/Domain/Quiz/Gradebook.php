@@ -5,6 +5,7 @@ namespace App\Domain\Quiz;
 
 use App\Domain\Grade\FinalGrade;
 use App\Domain\Grade\GradeSettings;
+use App\Domain\Grade\ManualGrades;
 use App\Domain\Grade\Number;
 use App\Infra\Db;
 use OpenSpout\Common\Entity\Row;
@@ -16,7 +17,7 @@ final class Gradebook
 {
     public const FORMATS = ['csv', 'xlsx'];
 
-    public function __construct(private Db $db, private GradeSettings $settings)
+    public function __construct(private Db $db, private GradeSettings $settings, private ManualGrades $manual)
     {
     }
 
@@ -97,30 +98,74 @@ final class Gradebook
                 }
             }
         }
-        $manuals = $this->manualItems($courseId);
+        $manuals = $this->manual->items($courseId);
+        $emptyManual = array_fill_keys(array_column($manuals, 'id'), null);
         foreach ($rows as &$row) {
-            $row['manual'] = [];
+            $row['manual'] = $emptyManual;
         }
         unset($row);
+        if ($manuals !== []) {
+            foreach ($this->db->all(
+                'SELECT g.user_id, g.item_id, g.grade FROM manual_grades g JOIN manual_grade_items i ON i.id = g.item_id WHERE i.course_id = ?',
+                [$courseId]
+            ) as $g) {
+                if (isset($rows[(int) $g['user_id']])) {
+                    $rows[(int) $g['user_id']]['manual'][(int) $g['item_id']] = (float) $g['grade'];
+                }
+            }
+        }
 
         $settings = $this->settings->get($courseId);
         $columns = $this->columns($courseId, $quizzes, $scorms, $manuals);
         foreach ($rows as &$row) {
-            $cols = [];
-            foreach ($columns as $c) {
-                $raw = match ($c['type']) {
-                    'quiz' => $row['grades'][$c['id']] ?? null,
-                    'scorm' => $row['scorm'][$c['id']] ?? null,
-                    default => $row['manual'][$c['id']] ?? null,
-                };
-                $cols[] = ['pct' => $raw === null ? null : $raw / $c['max_grade'] * 100, 'weight' => $c['weight']];
-            }
-            $row['final'] = FinalGrade::compute($cols, $settings['empty_as_zero']);
+            $row['final'] = self::finalOf($columns, $row, $settings['empty_as_zero']);
             $row['remark'] = FinalGrade::remark($row['final'], $settings['kkm']);
         }
         unset($row);
         return ['quizzes' => $quizzes, 'scorms' => $scorms, 'manuals' => $manuals, 'columns' => $columns,
             'settings' => $settings + ['kkm_label' => Number::short($settings['kkm'])], 'rows' => array_values($rows)];
+    }
+
+    /**
+     * Nilai akhir satu siswa untuk halaman Nilai saya; null bila guru tidak menampilkannya ke siswa.
+     * @return array{grade:?float,remark:string,kkm_label:string}|null
+     */
+    public function studentFinal(int $courseId, int $userId): ?array
+    {
+        $settings = $this->settings->get($courseId);
+        if (!$settings['show_final']) {
+            return null;
+        }
+        $row = ['grades' => [], 'scorm' => [], 'manual' => []];
+        foreach ($this->db->all('SELECT qg.quiz_id, qg.grade FROM quiz_grades qg JOIN quizzes z ON z.id = qg.quiz_id WHERE z.course_id = ? AND qg.user_id = ?',
+            [$courseId, $userId]) as $g) {
+            $row['grades'][(int) $g['quiz_id']] = (float) $g['grade'];
+        }
+        foreach ($this->db->all("SELECT t.material_id, t.best_grade FROM scorm_tracks t JOIN materials m ON m.id = t.material_id
+            WHERE m.course_id = ? AND t.user_id = ? AND t.best_grade IS NOT NULL", [$courseId, $userId]) as $t) {
+            $row['scorm'][(int) $t['material_id']] = (float) $t['best_grade'];
+        }
+        foreach ($this->db->all('SELECT g.item_id, g.grade FROM manual_grades g JOIN manual_grade_items i ON i.id = g.item_id WHERE i.course_id = ? AND g.user_id = ?',
+            [$courseId, $userId]) as $g) {
+            $row['manual'][(int) $g['item_id']] = (float) $g['grade'];
+        }
+        $final = self::finalOf($this->columnsFor($courseId), $row, $settings['empty_as_zero']);
+        return ['grade' => $final, 'remark' => FinalGrade::remark($final, $settings['kkm']), 'kkm_label' => Number::short($settings['kkm'])];
+    }
+
+    /** @param list<array{type:string,id:int,max_grade:float,weight:float}> $columns @param array{grades:array,scorm:array,manual:array} $row */
+    private static function finalOf(array $columns, array $row, bool $emptyAsZero): ?float
+    {
+        $cols = [];
+        foreach ($columns as $c) {
+            $raw = match ($c['type']) {
+                'quiz' => $row['grades'][$c['id']] ?? null,
+                'scorm' => $row['scorm'][$c['id']] ?? null,
+                default => $row['manual'][$c['id']] ?? null,
+            };
+            $cols[] = ['pct' => $raw === null ? null : $raw / $c['max_grade'] * 100, 'weight' => $c['weight']];
+        }
+        return FinalGrade::compute($cols, $emptyAsZero);
     }
 
     /**
@@ -152,7 +197,7 @@ final class Gradebook
     public function columnsFor(int $courseId): array
     {
         $quizzes = array_map(fn ($q) => ['id' => $q['id'], 'title' => $q['title'], 'max_grade' => $q['max_grade']], $this->quizzes($courseId));
-        return $this->columns($courseId, $quizzes, $this->scorms($courseId), $this->manualItems($courseId));
+        return $this->columns($courseId, $quizzes, $this->scorms($courseId), $this->manual->items($courseId));
     }
 
     /**
@@ -198,13 +243,21 @@ final class Gradebook
                 'grade' => $best[$m['id']] ?? null, 'graded' => isset($best[$m['id']]), 'released' => true,
             ];
         }
+        if ($this->settings->get($courseId)['show_final']) {
+            $mine = [];
+            foreach ($this->db->all('SELECT g.item_id, g.grade FROM manual_grades g JOIN manual_grade_items i ON i.id = g.item_id
+                WHERE i.course_id = ? AND g.user_id = ?', [$courseId, $userId]) as $r) {
+                $mine[(int) $r['item_id']] = (float) $r['grade'];
+            }
+            foreach ($this->manual->items($courseId) as $it) {
+                $g = $mine[$it['id']] ?? null;
+                $out[] = [
+                    'type' => 'manual', 'id' => $it['id'], 'title' => $it['title'], 'max_grade' => $it['max_grade'],
+                    'grade' => $g, 'graded' => $g !== null, 'released' => true,
+                ];
+            }
+        }
         return $out;
-    }
-
-    /** @return list<array{id:int,title:string,max_grade:float}> kolom nilai manual (diisi Task 2) */
-    private function manualItems(int $courseId): array
-    {
-        return [];
     }
 
     /** @param resource $stream tujuan tulis */
