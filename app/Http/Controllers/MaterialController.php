@@ -98,6 +98,16 @@ final class MaterialController extends Controller
         return $m['kind'] === 'scorm' ? $response->withHeader('Cache-Control', 'no-store') : $response;
     }
 
+    /** Laporan paket SCORM untuk guru: status, nilai, dan lama belajar setiap siswa. */
+    public function report(Request $request, Response $response, array $args): Response
+    {
+        [$course, $m] = $this->loadForManage($request, $args);
+        $this->notFoundUnless($m['kind'] === 'scorm', $request);
+        $rows = $this->tracker->report((int) $m['id'], (int) $course['id']);
+        $counts = array_count_values(array_column($rows, 'label'));
+        return $this->view->render($response, 'material/report.twig', ['course' => $course, 'm' => $m, 'rows' => $rows, 'counts' => $counts]);
+    }
+
     /** Simpan data SCORM dari scorm-bridge.js (JSON {cmi, finish}). Hanya siswa; guru/admin = pratinjau. */
     public function scormCommit(Request $request, Response $response, array $args): Response
     {

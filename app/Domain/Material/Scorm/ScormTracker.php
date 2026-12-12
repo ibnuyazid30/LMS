@@ -48,6 +48,39 @@ final class ScormTracker
     }
 
     /**
+     * Semua siswa kelas beserta jejaknya pada paket (yang belum membuka tetap tercantum).
+     * @return list<array{user_id:int,name:string,username:string,status:string,label:string,best_grade:?float,time:string,updated_at:?string}>
+     */
+    public function report(int $materialId, int $courseId): array
+    {
+        return array_map(static fn ($r) => [
+            'user_id' => (int) $r['id'],
+            'name' => (string) $r['name'],
+            'username' => (string) $r['username'],
+            'status' => (string) ($r['status'] ?? 'not attempted'),
+            'label' => self::label($r['status'] ?? null),
+            'best_grade' => $r['best_grade'] === null ? null : (float) $r['best_grade'],
+            'time' => $r['status'] === null ? '–' : self::duration((int) $r['total_time_sec']),
+            'updated_at' => $r['updated_at'],
+        ], $this->db->all(
+            "SELECT u.id, u.name, u.username, t.status, t.best_grade, t.total_time_sec, t.updated_at
+             FROM course_members cm
+             JOIN users u ON u.id = cm.user_id
+             LEFT JOIN scorm_tracks t ON t.user_id = u.id AND t.material_id = ?
+             WHERE cm.course_id = ? AND cm.role = 'student'
+             ORDER BY lower(u.name), u.username, u.id",
+            [$materialId, $courseId]
+        ));
+    }
+
+    /** Lama belajar: "N mnt", atau "N jam M mnt" bila ≥ 60 menit. */
+    public static function duration(int $seconds): string
+    {
+        $min = intdiv(max(0, $seconds), 60);
+        return $min < 60 ? "$min mnt" : sprintf('%d jam %d mnt', intdiv($min, 60), $min % 60);
+    }
+
+    /**
      * Data CMI awal untuk peluncuran: elemen tersimpan + identitas siswa + entry/credit/total_time.
      * @param array<string,mixed> $material @param array<string,mixed> $user
      * @return array<string,string>

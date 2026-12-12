@@ -6,6 +6,7 @@
   <h1>{{ m.title }}{% if not m.visible %} <span class="badge badge-off">Tersembunyi</span>{% endif %}</h1>
   <div class="row">
     {% if m.storage_key %}<a class="btn" href="/kelas/{{ course.id }}/materi/{{ m.id }}/unduh">Unduh{% if m.original_name %} ({{ m.original_name|split('.')|last|upper }}){% endif %}</a>{% endif %}
+    {% if canManage and m.kind == 'scorm' %}<a class="btn" href="/kelas/{{ course.id }}/materi/{{ m.id }}/laporan">Laporan</a>{% endif %}
     {% if canManage %}<a class="btn" href="/kelas/{{ course.id }}/materi/{{ m.id }}/ubah">Ubah</a>{% endif %}
   </div>
 </div>

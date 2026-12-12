@@ -9,18 +9,19 @@
     <a class="btn" href="/kelas/{{ course.id }}/nilai/ekspor?format=csv">Unduh CSV</a>
   </div>
 </div>
-<p class="small muted">Nilai akhir per kuis menurut metode penilaian kuis. Kosong = belum ada attempt yang selesai dinilai.</p>
+<p class="small muted">Nilai akhir per kuis menurut metode penilaian kuis. Kosong = belum ada attempt yang selesai dinilai.{% if book.scorms %} Paket SCORM: nilai tertinggi yang pernah dilaporkan paket (0–100).{% endif %}</p>
 <div class="card">
-{% if book.quizzes %}
+{% if book.quizzes or book.scorms %}
   <div class="table-wrap"><table class="gradebook">
-    <thead><tr><th>Siswa</th>{% for q in book.quizzes %}<th><a href="/kelas/{{ course.id }}/kuis/{{ q.id }}/hasil">{{ q.title }}</a><br><span class="muted small">maks {{ q.max_grade|number_format(2, ',', '.') }}</span></th>{% endfor %}</tr></thead>
+    <thead><tr><th>Siswa</th>{% for q in book.quizzes %}<th><a href="/kelas/{{ course.id }}/kuis/{{ q.id }}/hasil">{{ q.title }}</a><br><span class="muted small">maks {{ q.max_grade|number_format(2, ',', '.') }}</span></th>{% endfor %}{% for s in book.scorms %}<th><a href="/kelas/{{ course.id }}/materi/{{ s.id }}/laporan">{{ s.title }}</a><br><span class="muted small">SCORM · maks 100</span></th>{% endfor %}</tr></thead>
     <tbody>
     {% for r in book.rows %}
       <tr><td>{{ r.name }} <span class="muted small">{{ r.username }}</span></td>
-        {% for g in r.grades %}<td class="num">{{ g is null ? '–' : g|number_format(2, ',', '.') }}</td>{% endfor %}</tr>
-    {% else %}<tr><td colspan="{{ book.quizzes|length + 1 }}" class="muted">Belum ada siswa di kelas ini.</td></tr>{% endfor %}
+        {% for g in r.grades %}<td class="num">{{ g is null ? '–' : g|number_format(2, ',', '.') }}</td>{% endfor %}
+        {% for g in r.scorm %}<td class="num">{{ g is null ? '–' : g|number_format(2, ',', '.') }}</td>{% endfor %}</tr>
+    {% else %}<tr><td colspan="{{ book.quizzes|length + book.scorms|length + 1 }}" class="muted">Belum ada siswa di kelas ini.</td></tr>{% endfor %}
     </tbody>
   </table></div>
-{% else %}<p class="muted">Belum ada kuis di kelas ini.</p>{% endif %}
+{% else %}<p class="muted">Belum ada kuis atau paket SCORM di kelas ini.</p>{% endif %}
 </div>
 {% endblock %}

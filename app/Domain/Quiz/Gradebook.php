@@ -8,7 +8,7 @@ use OpenSpout\Common\Entity\Row;
 use OpenSpout\Common\Entity\Style\Style;
 use OpenSpout\Writer\XLSX\Writer;
 
-/** Rekap nilai kuis per kelas (dari quiz_grades) dan ekspornya ke CSV/XLSX. */
+/** Rekap nilai kuis (quiz_grades) dan paket SCORM (scorm_tracks.best_grade, 0–100) per kelas, serta ekspornya ke CSV/XLSX. */
 final class Gradebook
 {
     public const FORMATS = ['csv', 'xlsx'];
@@ -39,8 +39,23 @@ final class Gradebook
         ], $rows);
     }
 
+    /** @return list<array{id:int,title:string,visible:bool}> paket SCORM kelas, urut topik & posisi */
+    public function scorms(int $courseId): array
+    {
+        return array_map(fn ($r) => ['id' => (int) $r['id'], 'title' => (string) $r['title'], 'visible' => (bool) $r['visible']], $this->db->all(
+            "SELECT m.id, m.title, ci.visible AND s.visible AS visible
+             FROM materials m
+             JOIN course_items ci ON ci.material_id = m.id
+             JOIN sections s ON s.id = ci.section_id
+             WHERE m.course_id = ? AND m.kind = 'scorm'
+             ORDER BY s.position, s.id, ci.position, ci.id",
+            [$courseId]
+        ));
+    }
+
     /**
-     * @return array{quizzes:list<array{id:int,title:string,max_grade:float}>, rows:list<array{user_id:int,name:string,username:string,grades:array<int,?float>}>}
+     * @return array{quizzes:list<array{id:int,title:string,max_grade:float}>, scorms:list<array{id:int,title:string}>,
+     *   rows:list<array{user_id:int,name:string,username:string,grades:array<int,?float>,scorm:array<int,?float>}>}
      */
     public function forCourse(int $courseId): array
     {
@@ -62,12 +77,30 @@ final class Gradebook
                 $rows[$uid]['grades'][(int) $r['quiz_id']] = (float) $r['grade'];
             }
         }
-        return ['quizzes' => $quizzes, 'rows' => array_values($rows)];
+        $scorms = array_map(fn ($m) => ['id' => $m['id'], 'title' => $m['title']], $this->scorms($courseId));
+        $emptyScorm = array_fill_keys(array_column($scorms, 'id'), null);
+        foreach ($rows as &$row) {
+            $row['scorm'] = $emptyScorm;
+        }
+        unset($row);
+        if ($scorms !== []) {
+            foreach ($this->db->all(
+                "SELECT t.user_id, t.material_id, t.best_grade FROM scorm_tracks t JOIN materials m ON m.id = t.material_id
+                 WHERE m.course_id = ? AND m.kind = 'scorm' AND t.best_grade IS NOT NULL",
+                [$courseId]
+            ) as $t) {
+                if (isset($rows[(int) $t['user_id']]) && array_key_exists((int) $t['material_id'], $emptyScorm)) {
+                    $rows[(int) $t['user_id']]['scorm'][(int) $t['material_id']] = (float) $t['best_grade'];
+                }
+            }
+        }
+        return ['quizzes' => $quizzes, 'scorms' => $scorms, 'rows' => array_values($rows)];
     }
 
     /**
-     * Nilai seorang siswa: hanya kuis yang tampil, dan nilainya hanya bila tinjauan mengizinkan "Nilai".
-     * @return list<array{id:int,title:string,max_grade:float,grade:?float,graded:bool,released:bool}>
+     * Nilai seorang siswa: hanya kuis/paket SCORM yang tampil; nilai kuis hanya bila tinjauan mengizinkan "Nilai".
+     * Nilai paket SCORM (0–100) selalu terlihat oleh siswa (paket sendiri sudah menampilkannya).
+     * @return list<array{type:string,id:int,title:string,max_grade:float,grade:?float,graded:bool,released:bool}>
      */
     public function forStudent(int $courseId, int $userId, \DateTimeImmutable $now): array
     {
@@ -86,8 +119,25 @@ final class Gradebook
             $released = ReviewPolicy::forStudent($q, ['status' => 'graded'], $now)['marks'];
             $graded = isset($grades[$q['id']]);
             $out[] = [
-                'id' => $q['id'], 'title' => $q['title'], 'max_grade' => $q['max_grade'],
+                'type' => 'quiz', 'id' => $q['id'], 'title' => $q['title'], 'max_grade' => $q['max_grade'],
                 'grade' => $graded && $released ? $grades[$q['id']] : null, 'graded' => $graded, 'released' => $released,
+            ];
+        }
+        $best = [];
+        foreach ($this->db->all(
+            "SELECT t.material_id, t.best_grade FROM scorm_tracks t JOIN materials m ON m.id = t.material_id
+             WHERE m.course_id = ? AND t.user_id = ? AND t.best_grade IS NOT NULL",
+            [$courseId, $userId]
+        ) as $t) {
+            $best[(int) $t['material_id']] = (float) $t['best_grade'];
+        }
+        foreach ($this->scorms($courseId) as $m) {
+            if (!$m['visible']) {
+                continue;
+            }
+            $out[] = [
+                'type' => 'scorm', 'id' => $m['id'], 'title' => $m['title'], 'max_grade' => 100.0,
+                'grade' => $best[$m['id']] ?? null, 'graded' => isset($best[$m['id']]), 'released' => true,
             ];
         }
         return $out;
@@ -104,12 +154,15 @@ final class Gradebook
         foreach ($data['quizzes'] as $q) {
             $header[] = sprintf('%s (maks %s)', $q['title'], self::num($q['max_grade']));
         }
+        foreach ($data['scorms'] as $m) {
+            $header[] = sprintf('%s (maks 100)', $m['title']);
+        }
         if ($format === 'csv') {
             fwrite($stream, "\xEF\xBB\xBF");   // BOM agar Excel membaca UTF-8
             fputcsv($stream, array_map([self::class, 'cell'], $header), ',', '"', '');
             foreach ($data['rows'] as $r) {
                 $line = [self::cell($r['name']), self::cell($r['username'])];
-                foreach ($r['grades'] as $g) {
+                foreach ([...array_values($r['grades']), ...array_values($r['scorm'])] as $g) {
                     $line[] = $g === null ? '' : number_format($g, 2, '.', '');
                 }
                 fputcsv($stream, $line, ',', '"', '');
@@ -124,7 +177,7 @@ final class Gradebook
             $writer->addRow(Row::fromValues($header, (new Style())->setFontBold()));
             foreach ($data['rows'] as $r) {
                 $writer->addRow(Row::fromValues(array_merge([$r['name'], $r['username']], array_map(
-                    fn ($g) => $g === null ? null : round($g, 2), array_values($r['grades'])
+                    fn ($g) => $g === null ? null : round($g, 2), [...array_values($r['grades']), ...array_values($r['scorm'])]
                 ))));
             }
             $writer->close();

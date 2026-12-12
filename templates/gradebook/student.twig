@@ -5,14 +5,14 @@
 <h1>Nilai saya</h1>
 <div class="card">
   <div class="table-wrap"><table>
-    <thead><tr><th>Kuis</th><th>Nilai</th></tr></thead>
+    <thead><tr><th>Aktivitas</th><th>Nilai</th></tr></thead>
     <tbody>
     {% for i in items %}
-      <tr><td><a href="/kelas/{{ course.id }}/kuis/{{ i.id }}">{{ i.title }}</a></td>
+      <tr><td><a href="/kelas/{{ course.id }}/{{ i.type == 'scorm' ? 'materi' : 'kuis' }}/{{ i.id }}">{{ i.title }}</a></td>
         <td>{% if i.grade is not null %}<strong>{{ i.grade|number_format(2, ',', '.') }}</strong> <span class="muted small">/ {{ i.max_grade|number_format(2, ',', '.') }}</span>
           {% elseif i.graded %}<span class="muted">Nilai belum ditampilkan guru</span>
           {% else %}<span class="muted">–</span>{% endif %}</td></tr>
-    {% else %}<tr><td colspan="2" class="muted">Belum ada kuis.</td></tr>{% endfor %}
+    {% else %}<tr><td colspan="2" class="muted">Belum ada kuis atau paket SCORM.</td></tr>{% endfor %}
     </tbody>
   </table></div>
 </div>
