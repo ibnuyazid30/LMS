@@ -26,6 +26,12 @@ Tiga hal dianggap kegagalan walaupun aplikasinya "jalan":
 - **Ganti atau reset sandi mengakhiri semua sesi lain pengguna itu.** Sesi tempat sandi diganti tetap masuk. Siswa yang sandinya direset di tengah ujian melihat pesan "Sesi berakhir — muat ulang halaman lalu masuk lagi"; jawabannya tetap aman di database dan di perangkatnya, lalu terkirim setelah ia masuk lagi.
 - Akun yang dinonaktifkan langsung keluar pada permintaan berikutnya.
 
+**Paket SCORM**
+- Paket SCORM disajikan seperti konten HTML: dari `/konten/…`, di iframe `sandbox` tanpa `allow-same-origin`, dengan `Content-Security-Policy: sandbox`. API SCORM disisipkan ke file pembuka paket, dan hanya bila tautannya membawa token peluncuran per siswa. Token itu bertanda tangan HMAC dengan `APP_KEY`, terikat ke folder paket, dan berlaku 6 jam. File pembuka yang berisi data siswa dikirim dengan `Cache-Control: no-store`.
+- Paket tidak pernah menghubungi server LMS secara langsung. Data dikirim lewat `postMessage` ke halaman materi. Halaman materi hanya menerima pesan dari bingkai paketnya sendiri (`e.source`), lalu menyimpannya dengan sesi dan token CSRF siswa.
+- Server hanya menerima data dari siswa yang terdaftar di kelas, untuk materi SCORM yang tampil di kelas itu. Guru dan admin selalu dalam mode pratinjau (403). Batasnya: kiriman maksimal 128 KB dan 500 elemen; nama elemen harus `cmi.…`; `suspend_data` maksimal 64 KB; nilai lain maksimal 4 KB. Kiriman yang melanggar ditolak dengan 422.
+- Nama dan data siswa ditulis ke halaman paket sebagai JSON yang karakter `<`, `>`, `&`, dan tanda kutipnya di-escape, sehingga tidak bisa menutup tag `<script>`.
+
 **Permintaan dan halaman**
 - Semua POST wajib membawa token CSRF (field `_csrf` atau header `X-CSRF-Token`). Token yang ditulis ke halaman disamarkan per respons, sehingga kompresi gzip tidak membocorkannya (serangan BREACH).
 - Header di semua halaman: CSP ketat (skrip hanya dari server sendiri, tanpa inline), `X-Frame-Options: SAMEORIGIN`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, dan HSTS (1 tahun).
@@ -101,5 +107,6 @@ Entri `user.create` dengan `"via": "console"` berasal dari `bin/console admin:cr
 - Belum ada verifikasi dua langkah (2FA) dan login SSO (memang bukan tujuan v1).
 - Guru bisa menghubungkan rombel mana pun ke kelas yang ia ampu. Daftar rombel tidak dianggap rahasia.
 - Konten HTML guru boleh menjalankan JavaScript di dalam sandbox. Konten itu tidak bisa membaca data LMS, tetapi tetap bisa menampilkan apa saja di dalam bingkainya. Guru bertanggung jawab atas isi yang diunggahnya.
+- Nilai paket SCORM dilaporkan oleh browser siswa (begitu pula di LMS lain yang mendukung SCORM). Siswa yang paham alat pengembang browser bisa memalsukan nilainya sendiri. Untuk penilaian penting seperti ujian, gunakan kuis LMS, yang dinilai di server.
 - Siswa yang mengirim dari dua tab sekaligus: jawaban yang tiba beberapa milidetik setelah attempt dikirim bisa tersimpan tetapi tidak ikut dinilai.
 - Jejak audit belum punya halaman sendiri; baca lewat SQL (bagian 4).

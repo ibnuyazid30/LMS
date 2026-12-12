@@ -16,8 +16,24 @@ Buka kelas dari **Beranda**.
 
 - **Dokumen**: PDF, DOC/DOCX, PPT/PPTX, ODT/ODP. Dokumen Office diubah otomatis menjadi PDF agar bisa dibaca langsung di browser. Selama proses itu, siswa tetap bisa mengunduh berkas aslinya.
 - **Konten HTML**: satu berkas `.html`, atau `.zip` yang berisi `index.html` beserta gambar, CSS, dan JS-nya (misalnya hasil ekspor alat pembuat media ajar). Konten ditampilkan dalam bingkai terpisah yang tidak bisa membaca data LMS.
+- **Paket SCORM**: berkas `.zip` hasil ekspor iSpring, Articulate Storyline, Adobe Captivate, dan alat sejenis. Saat mengekspor, pilih format **SCORM 1.2** atau **SCORM 2004** (bukan "Web" atau "HTML5" saja). Paket harus berisi `imsmanifest.xml`. LMS mencatat untuk setiap siswa: status (Belum dibuka, Sedang dikerjakan, Selesai, Lulus, Tidak lulus), nilai, lama belajar, dan posisi terakhir. Saat siswa membuka paket lagi, paket bisa melanjutkan dari posisi itu.
 
 Hapus centang **Tampilkan ke siswa** untuk menyiapkan materi tanpa langsung terlihat siswa. Klik **Unggah** untuk menyimpan.
+
+### Paket SCORM
+
+- Saat Anda (guru atau admin) membuka paket, paket berjalan dalam **mode pratinjau**: Anda bisa mencoba semuanya, tetapi kemajuan dan nilai Anda tidak disimpan.
+- Tombol **Laporan** di halaman paket menampilkan semua siswa kelas beserta status, nilai, lama belajar, dan waktu terakhir membuka. Siswa yang belum membuka tetap tercantum dengan status "Belum dibuka".
+- Nilai yang dicatat adalah **nilai tertinggi** yang pernah dilaporkan paket, dalam skala 0–100. Nilai ini masuk ke **Buku nilai** dan ekspor Excel/CSV sebagai kolom tersendiri.
+- Status yang sudah Selesai, Lulus, atau Tidak lulus tidak kembali menjadi "Sedang dikerjakan" ketika siswa membuka ulang paket. Status Lulus juga tidak turun menjadi Tidak lulus.
+- Lama belajar hanya bertambah bila paket menutup sesinya dengan benar, yaitu ketika siswa menekan tombol keluar/selesai di dalam paket.
+
+Batasan yang perlu diketahui:
+
+- **Paket dengan bingkai bertingkat** (misalnya Articulate Rise) tetap tampil, tetapi nilainya tidak tercatat. Untuk paket seperti itu, catat nilai lewat kuis LMS.
+- **Paket berisi beberapa SCO**: hanya SCO pertama yang dijalankan. Ekspor paket sebagai satu SCO bila alat Anda menyediakan pilihan itu.
+- **Mengganti berkas paket** (lewat **Ubah**) menghapus semua catatan siswa untuk paket itu, karena isi dan penilaian paket baru bisa berbeda. Ganti berkas sebelum siswa mulai mengerjakan.
+- Nilai berasal dari browser siswa, sama seperti di LMS lain yang mendukung SCORM. Untuk penilaian penting seperti ujian, gunakan kuis LMS.
 
 ## 3. Bank soal
 
@@ -80,10 +96,10 @@ Menu kelas → **Bank soal**. Soal dikelompokkan per **kategori**, misalnya per 
 
 ## 6. Buku nilai
 
-Menu kelas → **Nilai** → **Buku nilai**: nilai akhir setiap siswa untuk setiap kuis, menurut metode nilai akhir kuis. Sel kosong berarti belum ada attempt yang selesai dinilai.
+Menu kelas → **Nilai** → **Buku nilai**: nilai akhir setiap siswa untuk setiap kuis, menurut metode nilai akhir kuis. Sel kosong berarti belum ada attempt yang selesai dinilai. Paket SCORM muncul sebagai kolom tambahan setelah kuis, berisi nilai tertinggi siswa (maks 100).
 
 - **Unduh Excel (.xlsx)** atau **Unduh CSV** untuk diolah lebih lanjut atau diunggah ke aplikasi rapor.
-- Klik judul kuis untuk membuka hasilnya.
+- Klik judul kuis untuk membuka hasilnya, atau judul paket SCORM untuk membuka laporannya.
 
 ## 7. Hari ujian
 

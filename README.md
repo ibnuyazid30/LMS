@@ -19,7 +19,7 @@ LMS ringan untuk sekolah: kelas, materi, dan kuis yang kompatibel dengan Moodle 
 | Fase | Isi | Status |
 |---|---|---|
 | 1 | Auth, peran, pengguna, rombel, kelas, enrol, impor CSV, seeder | ✅ selesai |
-| 2 | Materi (HTML/ZIP, PPT, DOC, PDF) | ✅ selesai |
+| 2 | Materi (HTML/ZIP, PPT, DOC, PDF, paket SCORM) | ✅ selesai |
 | 3 | Bank soal + impor/ekspor Moodle XML | ✅ selesai |
 | 4 | Kuis, attempt, autosave, penilaian, gradebook, statistik | ✅ selesai |
 | 5 | Optimasi + load test 1.700 pengguna | ✅ selesai |
@@ -36,6 +36,7 @@ LMS ringan untuk sekolah: kelas, materi, dan kuis yang kompatibel dengan Moodle 
 
 - **Dokumen** (PDF, DOC/DOCX, PPT/PPTX, ODT, ODP): isi file diperiksa (bukan hanya ekstensinya), disimpan dengan nama acak di luar web root, dan diunduh dengan nama aslinya setelah hak akses dicek (Nginx `X-Accel-Redirect`). PDF langsung dipratinjau dengan PDF.js. Dokumen kantor dikonversi ke PDF oleh worker memakai LibreOffice headless. Jika LibreOffice tidak ada, konversi gagal, atau melebihi `OFFICE_TIMEOUT`, halaman menampilkan "Pratinjau tidak tersedia" dan unduhan tetap berjalan.
 - **Konten HTML** (satu file `.html` atau `.zip` berisi `index.html`, boleh di dalam satu folder induk): ZIP diperiksa dulu (path traversal, symlink, ekstensi server, ZIP bomb, maksimal 2.000 file atau 200 MB) lalu diekstrak. Konten ditampilkan di iframe `sandbox` tanpa `allow-same-origin` dari path `/konten/...` yang membawa token bertanda tangan (berlaku 6 jam) dan header `Content-Security-Policy: sandbox`, sehingga skrip di dalamnya tidak bisa membaca cookie atau halaman LMS.
+- **Paket SCORM** (1.2 dan 2004, `.zip` berisi `imsmanifest.xml`): file pembuka diambil dari SCO pertama di organisasi bawaan, lalu paket diekstrak dengan pemeriksaan yang sama seperti ZIP HTML. Saat diluncurkan, API SCORM (`window.API` / `window.API_1484_11`) beserta data CMI siswa disisipkan ke file pembuka. Data kembali ke LMS lewat `postMessage` ke halaman materi, lalu disimpan ke `scorm_tracks`: status, nilai tertinggi 0–100, lama belajar, posisi, dan `suspend_data`. Guru dan admin selalu dalam mode pratinjau. Guru punya **Laporan** per paket, dan nilai masuk buku nilai. Batasan: paket dengan bingkai bertingkat (Articulate Rise) tampil tetapi tidak mencatat nilai; multi-SCO hanya menjalankan SCO pertama.
 - Materi bisa disembunyikan dari siswa dan digeser antar-topik (drag & drop).
 
 ### Bank soal

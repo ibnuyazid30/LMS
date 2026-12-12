@@ -16,6 +16,7 @@ Buka kelas, lalu klik judul materi.
 
 - Dokumen (PDF, Word, PowerPoint) tampil langsung di browser. Ada juga tautan untuk mengunduh berkas aslinya.
 - Konten HTML (media ajar interaktif) tampil di dalam halaman.
+- Paket SCORM (media ajar interaktif yang mencatat nilai) juga tampil di dalam halaman. Di atasnya ada baris **Status** dan **Nilai tercatat** yang diperbarui otomatis saat Anda mengerjakan. Tunggu sampai muncul "Tersimpan" sebelum menutup halaman. Selesaikan paket dengan tombol keluar/selesai di dalam paket, supaya lama belajar Anda tercatat. Saat paket dibuka lagi, biasanya paket melanjutkan dari posisi terakhir.
 
 ## Mengerjakan kuis atau ujian
 
@@ -48,7 +49,7 @@ Jawaban disimpan otomatis beberapa detik setelah Anda menjawab. Perhatikan tulis
 
 - Di halaman kuis, **Riwayat pengerjaan** menampilkan setiap percobaan Anda. Klik **Tinjau** untuk melihat jawaban, nilai, atau pembahasan, sesuai yang diizinkan guru. Sebagian ujian baru bisa ditinjau setelah kuis ditutup.
 - Soal esai dinilai guru, jadi nilainya muncul belakangan.
-- Menu kelas → **Nilai saya**: daftar nilai semua kuis di kelas itu. "Nilai belum ditampilkan guru" berarti nilai sudah ada, tetapi guru belum mengizinkan siswa melihatnya.
+- Menu kelas → **Nilai saya**: daftar nilai semua kuis dan paket SCORM di kelas itu. Untuk paket SCORM, yang tercatat adalah nilai tertinggi Anda (maks 100). "Nilai belum ditampilkan guru" berarti nilai sudah ada, tetapi guru belum mengizinkan siswa melihatnya.
 
 ## Ganti sandi
 
