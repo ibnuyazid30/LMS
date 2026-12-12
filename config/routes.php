@@ -98,6 +98,8 @@ return static function (App $app): void {
             $k->get('/nilai/kolom/{kid:[0-9]+}/ubah', [ManualGradeController::class, 'edit']);
             $k->post('/nilai/kolom/{kid:[0-9]+}/ubah', [ManualGradeController::class, 'update']);
             $k->post('/nilai/kolom/{kid:[0-9]+}/hapus', [ManualGradeController::class, 'delete']);
+            $k->post('/nilai/kolom/{kid:[0-9]+}/impor', [ManualGradeController::class, 'import']);
+            $k->get('/nilai/kolom/{kid:[0-9]+}/templat', [ManualGradeController::class, 'template']);
 
             // Bank soal (guru/admin kelas)
             $k->get('/bank-soal', [QuestionBankController::class, 'index']);

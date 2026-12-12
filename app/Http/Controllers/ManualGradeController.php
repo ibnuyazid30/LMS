@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Domain\Grade\ManualGradeImporter;
 use App\Domain\Grade\ManualGrades;
 use App\Domain\Grade\Number;
 use App\Http\CourseGuard;
@@ -11,6 +12,8 @@ use App\Http\View;
 use App\Infra\Audit;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
+use Psr\Http\Message\UploadedFileInterface;
+use Slim\Psr7\Stream;
 
 /** Kolom nilai manual di buku nilai: buat, ubah, hapus, dan isi nilai per siswa. */
 final class ManualGradeController extends Controller
@@ -19,6 +22,7 @@ final class ManualGradeController extends Controller
         private View $view,
         private CourseGuard $guard,
         private ManualGrades $manual,
+        private ManualGradeImporter $importer,
         private SessionStore $session,
         private Audit $audit,
     ) {
@@ -110,6 +114,49 @@ final class ManualGradeController extends Controller
         return $this->sheet($response, $course, $item, $values, $errors, 422);
     }
 
+    /** Impor nilai dari CSV/XLSX: semua baris benar atau tidak ada yang disimpan. */
+    public function import(Request $request, Response $response, array $args): Response
+    {
+        [$course, $item] = $this->load($request, $args);
+        $file = $request->getUploadedFiles()['file'] ?? null;
+        if (!$file instanceof UploadedFileInterface || $file->getError() !== UPLOAD_ERR_OK) {
+            $result = ['saved' => 0, 'errors' => [$file instanceof UploadedFileInterface && $file->getError() !== UPLOAD_ERR_NO_FILE
+                ? 'Unggahan gagal atau file terlalu besar.' : 'Pilih file untuk diimpor.']];
+        } else {
+            $tmp = tempnam(sys_get_temp_dir(), 'lmsnilai');
+            @unlink($tmp);
+            $file->moveTo($tmp);
+            try {
+                $result = $this->importer->import($item, $tmp, (string) $file->getClientFilename(), (int) $this->user($request)['id']);
+            } finally {
+                @unlink($tmp);
+            }
+        }
+        if ($result['errors'] !== []) {
+            $values = array_map(static fn (float $g) => Number::short($g), $this->manual->grades($item['id']));
+            return $this->sheet($response, $course, $item, $values, [], 422, $result['errors']);
+        }
+        $this->audit->log((int) $this->user($request)['id'], 'gradebook.manual_import', 'course', (int) $course['id'],
+            ['item_id' => $item['id'], 'title' => $item['title'], 'saved' => $result['saved'], 'file' => (string) $file->getClientFilename()]);
+        $this->session->flash('success', "{$result['saved']} nilai diimpor.");
+        return $this->redirect($response, "/kelas/{$course['id']}/nilai/kolom/{$item['id']}");
+    }
+
+    public function template(Request $request, Response $response, array $args): Response
+    {
+        [$course, $item] = $this->load($request, $args);
+        $format = (string) ($request->getQueryParams()['format'] ?? 'xlsx');
+        $this->notFoundUnless(in_array($format, ManualGradeImporter::FORMATS, true), $request);
+        $out = fopen('php://temp/maxmemory:2097152', 'w+b');
+        $this->importer->template($item, $format, $out);
+        rewind($out);
+        $slug = trim((string) preg_replace('/[^A-Za-z0-9_-]+/', '-', $item['title']), '-') ?: 'kolom';
+        return $response->withBody(new Stream($out))
+            ->withHeader('Content-Type', $format === 'csv' ? 'text/csv; charset=utf-8' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+            ->withHeader('Content-Disposition', 'attachment; filename="templat-' . $slug . '.' . $format . '"')
+            ->withHeader('Cache-Control', 'private, no-store');
+    }
+
     /** @return array{0:array<string,mixed>,1:array{id:int,course_id:int,title:string,max_grade:float}} */
     private function load(Request $request, array $args): array
     {
@@ -134,11 +181,11 @@ final class ManualGradeController extends Controller
             ['course' => $course, 'item' => $item, 'form' => $form, 'error' => $error], $status);
     }
 
-    private function sheet(Response $response, array $course, array $item, array $values, array $errors, int $status): Response
+    private function sheet(Response $response, array $course, array $item, array $values, array $errors, int $status, array $importErrors = []): Response
     {
         return $this->view->render($response, 'gradebook/manual.twig', [
             'course' => $course, 'item' => $item, 'students' => $this->manual->students((int) $course['id']),
-            'values' => $values, 'errors' => $errors, 'max_label' => Number::short($item['max_grade']),
+            'values' => $values, 'errors' => $errors, 'max_label' => Number::short($item['max_grade']), 'importErrors' => $importErrors,
         ], $status);
     }
 }
