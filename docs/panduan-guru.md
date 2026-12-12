@@ -98,8 +98,35 @@ Menu kelas → **Bank soal**. Soal dikelompokkan per **kategori**, misalnya per 
 
 Menu kelas → **Nilai** → **Buku nilai**: nilai akhir setiap siswa untuk setiap kuis, menurut metode nilai akhir kuis. Sel kosong berarti belum ada attempt yang selesai dinilai. Paket SCORM muncul sebagai kolom tambahan setelah kuis, berisi nilai tertinggi siswa (maks 100).
 
-- **Unduh Excel (.xlsx)** atau **Unduh CSV** untuk diolah lebih lanjut atau diunggah ke aplikasi rapor.
-- Klik judul kuis untuk membuka hasilnya, atau judul paket SCORM untuk membuka laporannya.
+- **Unduh Excel (.xlsx)** atau **Unduh CSV** untuk diolah lebih lanjut atau diunggah ke aplikasi rapor. Ekspor memuat semua kolom, termasuk kolom nilai manual, **Nilai akhir**, dan **Keterangan**.
+- Klik judul kuis untuk membuka hasilnya, judul paket SCORM untuk membuka laporannya, atau judul kolom manual untuk mengisi nilainya.
+
+### Nilai akhir dan KKM
+
+Di kanan tabel ada kolom **Nilai akhir** dan **Keterangan** (Tuntas atau Belum tuntas). Nilai akhir adalah rata-rata berbobot dari semua kolom:
+
+1. Setiap nilai diubah dulu ke skala 0–100. Contoh: 6,25 dari kuis bernilai maksimal 10 menjadi 62,5.
+2. Nilai itu dikalikan bobot kolomnya, dijumlahkan, lalu dibagi jumlah bobot.
+
+Contoh: Ulangan 80 (bobot 30), Latihan 90 (bobot 20), dan Praktik 85 (bobot 50) menghasilkan (80×30 + 90×20 + 85×50) ÷ 100 = **84,50**.
+
+Klik **Pengaturan nilai akhir** untuk mengatur:
+
+- **Bobot** setiap kolom. Bawaannya semua berbobot 1, jadi hasilnya rata-rata biasa. Bobot 0 berarti kolom tidak dihitung, misalnya untuk kuis latihan. Kolom "Porsi saat ini" menunjukkan persentase setiap kolom.
+- **KKM** (bawaan 75). Nilai akhir yang sama dengan atau di atas KKM diberi keterangan Tuntas.
+- **Nilai kosong dihitung 0.** Bila tidak dicentang (bawaan), kolom yang belum ada nilainya dilewati, sehingga nilai akhir di tengah semester hanya dihitung dari nilai yang sudah masuk. Centang menjelang rapor bila tugas yang tidak dikerjakan harus bernilai 0.
+- **Tampilkan nilai akhir dan nilai manual ke siswa.** Bawaannya mati. Bila dinyalakan, siswa melihat nilai akhir, keterangan, dan nilai kolom manual di **Nilai saya**.
+
+### Kolom nilai manual
+
+Untuk nilai dari luar LMS, seperti tugas offline, praktik, atau ujian kertas:
+
+1. Klik **+ Kolom nilai manual**, isi judul dan nilai maksimal (bawaan 100).
+2. Isi nilai siswa langsung di tabel, lalu **Simpan nilai**. Desimal boleh memakai koma. Kosongkan isian untuk menghapus nilai seorang siswa.
+3. Atau **impor dari file**: unduh templat (Excel atau CSV) yang sudah berisi daftar siswa, isi kolom **nilai**, lalu unggah. File cukup punya kolom `username` dan `nilai`. Pemisah `;` dari Excel berbahasa Indonesia dan desimal koma diterima.
+   - Sel nilai yang kosong tidak mengubah nilai siswa itu.
+   - Bila ada satu baris yang salah (username bukan siswa kelas ini, nilai bukan angka, atau nilai di luar 0 sampai nilai maksimal), **tidak ada nilai yang disimpan**. Anda akan melihat daftar baris yang perlu diperbaiki.
+4. **Ubah / hapus kolom** ada di halaman kolom. Nilai maksimal tidak bisa diturunkan di bawah nilai yang sudah ada. Menghapus kolom ikut menghapus semua nilainya.
 
 ## 7. Hari ujian
 

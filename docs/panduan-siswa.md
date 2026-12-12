@@ -50,6 +50,7 @@ Jawaban disimpan otomatis beberapa detik setelah Anda menjawab. Perhatikan tulis
 - Di halaman kuis, **Riwayat pengerjaan** menampilkan setiap percobaan Anda. Klik **Tinjau** untuk melihat jawaban, nilai, atau pembahasan, sesuai yang diizinkan guru. Sebagian ujian baru bisa ditinjau setelah kuis ditutup.
 - Soal esai dinilai guru, jadi nilainya muncul belakangan.
 - Menu kelas → **Nilai saya**: daftar nilai semua kuis dan paket SCORM di kelas itu. Untuk paket SCORM, yang tercatat adalah nilai tertinggi Anda (maks 100). "Nilai belum ditampilkan guru" berarti nilai sudah ada, tetapi guru belum mengizinkan siswa melihatnya.
+- Bila guru mengizinkan, **Nilai saya** juga menampilkan **Nilai akhir** beserta keterangan Tuntas atau Belum tuntas (dibandingkan dengan KKM), dan nilai di luar kuis yang dimasukkan guru, misalnya praktik. Nilai akhir bisa berubah selama masih ada nilai yang belum masuk.
 
 ## Ganti sandi
 
