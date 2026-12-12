@@ -205,6 +205,42 @@ final class ScormRuntimeTest extends HttpTestCase
         self::assertSame(65536, strlen($this->track($mid)['suspend_data']));
     }
 
+    public function test_payload_over_128kb_is_422_even_when_stream_size_is_unknown(): void
+    {
+        $mid = $this->package();
+        $cmi = [];
+        for ($i = 0; $i < 40; $i++) {
+            $cmi["cmi.interactions.$i.student_response"] = str_repeat('x', 4000);
+        }
+        $json = json_encode(['cmi' => $cmi, 'finish' => false], JSON_THROW_ON_ERROR);
+        self::assertGreaterThan(131072, strlen($json));
+        // Seperti php://input di PHP-FPM: ukuran stream tidak diketahui.
+        $inner = (new \Slim\Psr7\Factory\StreamFactory())->createStream($json);
+        $body = new class ($inner) implements \Psr\Http\Message\StreamInterface {
+            public function __construct(private \Psr\Http\Message\StreamInterface $s) {}
+            public function __toString(): string { return (string) $this->s; }
+            public function close(): void { $this->s->close(); }
+            public function detach() { return $this->s->detach(); }
+            public function getSize(): ?int { return null; }
+            public function tell(): int { return $this->s->tell(); }
+            public function eof(): bool { return $this->s->eof(); }
+            public function isSeekable(): bool { return $this->s->isSeekable(); }
+            public function seek(int $offset, int $whence = SEEK_SET): void { $this->s->seek($offset, $whence); }
+            public function rewind(): void { $this->s->rewind(); }
+            public function isWritable(): bool { return false; }
+            public function write(string $string): int { throw new \RuntimeException('read-only'); }
+            public function isReadable(): bool { return true; }
+            public function read(int $length): string { return $this->s->read($length); }
+            public function getContents(): string { return $this->s->getContents(); }
+            public function getMetadata(?string $key = null) { return $this->s->getMetadata($key); }
+        };
+        $this->actingAs($this->student);
+        $req = (new \Slim\Psr7\Factory\ServerRequestFactory())->createServerRequest('POST', "/kelas/{$this->course}/materi/$mid/scorm", ['REMOTE_ADDR' => '10.0.0.1'])
+            ->withBody($body)->withHeader('Content-Type', 'application/json')->withHeader('X-CSRF-Token', $this->csrfToken());
+        self::assertSame(422, $this->app->handle($req)->getStatusCode());
+        self::assertSame([], $this->track($mid));
+    }
+
     public function test_teacher_commit_is_403_and_non_scorm_or_foreign_material_404(): void
     {
         $mid = $this->package();

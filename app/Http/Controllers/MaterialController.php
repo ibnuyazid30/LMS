@@ -117,7 +117,8 @@ final class MaterialController extends Controller
             return $this->json($response, ['error' => 'Mode pratinjau: data tidak disimpan.'], 403);
         }
         $this->session->close();
-        if ($request->getBody()->getSize() > ScormTracker::MAX_PAYLOAD_BYTES) {
+        // getSize() pada php://input (PHP-FPM) bisa null/0: ukur isinya langsung.
+        if (strlen((string) $request->getBody()) > ScormTracker::MAX_PAYLOAD_BYTES) {
             return $this->json($response, ['error' => 'Data SCORM terlalu besar.'], 422);
         }
         $in = $this->input($request);
