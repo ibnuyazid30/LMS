@@ -290,7 +290,7 @@ final class MaterialService
     private function storeScorm(UploadedFileInterface $file): array
     {
         $tmp = $this->receive($file);
-        $dir = 'scorm/' . bin2hex(random_bytes(16));
+        $dir = 'html/' . bin2hex(random_bytes(16));
         try {
             if (UploadValidator::htmlPackage($tmp, (string) $file->getClientFilename(), $this->maxBytes()) !== 'zip') {
                 throw new \DomainException('Paket SCORM harus berupa file .zip.');

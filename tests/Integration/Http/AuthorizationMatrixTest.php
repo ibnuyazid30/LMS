@@ -27,7 +27,7 @@ final class AuthorizationMatrixTest extends HttpTestCase
     /** Rute kelas yang boleh dibuka siswa ter-enrol (metode + pola tanpa regex, relatif ke /kelas/{id}). */
     private const STUDENT_COURSE_ROUTES = [
         'GET ', 'GET /materi/{mid}', 'GET /materi/{mid}/unduh', 'GET /materi/{mid}/pdf',
-        'GET /kuis/{qid}', 'POST /kuis/{qid}/mulai', 'GET /nilai',
+        'GET /kuis/{qid}', 'POST /kuis/{qid}/mulai', 'GET /nilai', 'POST /materi/{mid}/scorm',
     ];
 
     /** @var array<string,mixed> */

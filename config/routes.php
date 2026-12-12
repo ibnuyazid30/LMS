@@ -61,6 +61,7 @@ return static function (App $app): void {
             $k->post('/materi/{mid:[0-9]+}/hapus', [MaterialController::class, 'delete']);
             $k->get('/materi/{mid:[0-9]+}/unduh', [MaterialController::class, 'download']);
             $k->get('/materi/{mid:[0-9]+}/pdf', [MaterialController::class, 'pdf']);
+            $k->post('/materi/{mid:[0-9]+}/scorm', [MaterialController::class, 'scormCommit']);
             $k->post('/item/urutan', [CourseItemController::class, 'reorder']);
 
             // Kuis

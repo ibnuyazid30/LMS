@@ -7,6 +7,8 @@ use App\Domain\Course\SectionRepository;
 use App\Domain\Material\ContentToken;
 use App\Domain\Material\MaterialRepository;
 use App\Domain\Material\MaterialService;
+use App\Domain\Material\Scorm\ScormLaunch;
+use App\Domain\Material\Scorm\ScormTracker;
 use App\Domain\Material\UploadValidator;
 use App\Http\CourseGuard;
 use App\Http\Session\SessionStore;
@@ -27,6 +29,8 @@ final class MaterialController extends Controller
         private ContentToken $token,
         private Storage $storage,
         private SessionStore $session,
+        private ScormLaunch $scorm,
+        private ScormTracker $tracker,
     ) {
     }
 
@@ -73,12 +77,50 @@ final class MaterialController extends Controller
     public function show(Request $request, Response $response, array $args): Response
     {
         [$course, $m, $canManage] = $this->load($request, $args);
-        return $this->view->render($response, 'material/show.twig', [
+        $uid = (int) $this->user($request)['id'];
+        $track = null;
+        $contentUrl = match ($m['kind']) {
+            'html' => $this->token->url(basename((string) $m['html_dir']), (string) $m['html_entry']),
+            'scorm' => $this->scorm->url($m, $uid, $canManage ? 'preview' : 'normal'),
+            default => null,
+        };
+        if ($m['kind'] === 'scorm' && !$canManage) {
+            $track = $this->tracker->find((int) $m['id'], $uid);
+        }
+        $response = $this->view->render($response, 'material/show.twig', [
             'course' => $course,
             'm' => $m,
             'canManage' => $canManage,
-            'contentUrl' => $m['kind'] === 'html' ? $this->token->url(basename((string) $m['html_dir']), (string) $m['html_entry']) : null,
+            'contentUrl' => $contentUrl,
+            'track' => $track,
+            'scormLabels' => ScormTracker::LABELS,
         ]);
+        return $m['kind'] === 'scorm' ? $response->withHeader('Cache-Control', 'no-store') : $response;
+    }
+
+    /** Simpan data SCORM dari scorm-bridge.js (JSON {cmi, finish}). Hanya siswa; guru/admin = pratinjau. */
+    public function scormCommit(Request $request, Response $response, array $args): Response
+    {
+        [$course, $m, $canManage] = $this->load($request, $args);
+        $this->notFoundUnless($m['kind'] === 'scorm', $request);
+        if ($canManage) {
+            return $this->json($response, ['error' => 'Mode pratinjau: data tidak disimpan.'], 403);
+        }
+        $this->session->close();
+        if ($request->getBody()->getSize() > ScormTracker::MAX_PAYLOAD_BYTES) {
+            return $this->json($response, ['error' => 'Data SCORM terlalu besar.'], 422);
+        }
+        $in = $this->input($request);
+        $cmi = $in['cmi'] ?? [];
+        if (!is_array($cmi)) {
+            return $this->json($response, ['error' => 'Data SCORM tidak valid.'], 422);
+        }
+        try {
+            $r = $this->tracker->commit((int) $m['id'], (int) $this->user($request)['id'], (string) $m['scorm_version'], $cmi, ($in['finish'] ?? false) === true);
+        } catch (\DomainException $e) {
+            return $this->json($response, ['error' => $e->getMessage()], 422);
+        }
+        return $this->json($response, $r + ['label' => ScormTracker::label($r['status'])])->withHeader('Cache-Control', 'no-store');
     }
 
     public function edit(Request $request, Response $response, array $args): Response
